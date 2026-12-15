@@ -381,7 +381,7 @@ main {position:relative;z-index:1;}
 @media(max-width:380px){.edit-mode-bar{font-size:12px;gap:6px;padding:4px 6px;}}
 
 /* Edit prompt anchored to the first row, not the top of the viewport. */
-body.shortcut-edit-mode #edit-mode-bar {
+body:not(.grouped-layout).shortcut-edit-mode #edit-mode-bar {
   position:fixed !important;
   top:var(--edit-prompt-top, 46dvh) !important;
   bottom:auto !important;
@@ -545,12 +545,13 @@ main{touch-action:pan-y}
 .grouped-layout .slot,.grouped-layout .shortcuts.hide-labels .slot{font-family:inherit;border:0;background:transparent;padding:0;min-height:44px;gap:3px;touch-action:pan-y!important;}
 .grouped-layout .slot:disabled{opacity:.35;cursor:default;}
 .grouped-layout .slot:focus-visible{outline:2px solid #729aff;outline-offset:2px;border-radius:8px;}
-.grouped-layout .edit-mode-bar{position:sticky;top:0;z-index:3;background:#101827;border-radius:12px;margin:0 auto;max-width:900px;width:100%;}
-.grouped-layout .edit-mode-bar[hidden]{display:none;}
+/* The edit prompt and grid share the same flex space and bottom/centre anchor.
+   Sticky only matters when a long grouped page actually scrolls. */
+.grouped-layout .edit-mode-bar{position:sticky;top:0;left:auto;transform:none;z-index:3;flex:none;margin:auto auto 0;max-width:100%;width:max-content;}
+.grouped-layout.shortcut-edit-mode .shortcuts{margin-top:0;}
 .grouped-layout .label{color:#ddd;text-shadow:0 1px 3px #000;}
 /* Short landscape/split-screen: keep editor controls accessible. */
 .modal-overlay .modal{max-height:calc(100dvh - 40px);overflow-y:auto;overscroll-behavior:contain;}
-body.grouped-layout.shortcut-edit-mode #edit-mode-bar{position:sticky!important;top:0!important;left:auto!important;right:auto!important;transform:none!important;margin:0 auto!important;white-space:normal;}
 html:has(body.grouped-layout){overscroll-behavior-y:contain;}
 
 /* 3.3 responsive layout: retain mobile portrait, constrain wide screens. */

@@ -103,16 +103,18 @@ function makePicker(id, label, fallback) {
   function close(restoreFocus=false){
     if(menu.hidden)return false;
     menu.hidden=true;trigger.setAttribute("aria-expanded","false");
-    if(restoreFocus)trigger.focus({preventScroll:true});
+    if(restoreFocus){
+      trigger.focus({preventScroll:true});
+      trigger.scrollIntoView({block:"nearest",inline:"nearest"});
+    }
     return true;
   }
   function open(){
     for(const p of editorPickers)if(p.trigger!==trigger)p.close();
     menu.hidden=false;trigger.setAttribute("aria-expanded","true");
-    // Keep the menu inside the scrollable editor at narrow/short viewports.
-    const panel=picker.closest(".modal");
-    const bottom=menu.getBoundingClientRect().bottom, edge=panel.getBoundingClientRect().bottom-8;
-    if(bottom>edge)panel.scrollTop+=bottom-edge;
+    // The list contributes to the dialog's natural height. Only scroll when
+    // its real contents exceed the available viewport (e.g. short landscape).
+    menu.scrollIntoView({block:"nearest",inline:"nearest"});
   }
   trigger.addEventListener("click",()=>{if(!close())open();});
   menu.addEventListener("click",event=>{
@@ -132,7 +134,9 @@ editorPickers.push(iconPicker,shortcutGroupPicker,folderGroupPicker);
 const {menu:iconSourceMenu}=iconPicker;
 function syncIconSourcePicker(){iconPicker.sync();}
 function closeIconSourcePicker(){iconPicker.close();}
-document.addEventListener("pointerdown",event=>{
+// Dismiss after a completed tap/click: closing an in-flow list on pointerdown
+// would move the intended control before the user's click is delivered.
+document.addEventListener("click",event=>{
   for(const p of editorPickers)if(!p.picker.contains(event.target))p.close();
 });
 syncIconSourcePicker();
