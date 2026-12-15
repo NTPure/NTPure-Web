@@ -1,4 +1,4 @@
-# <img src="images/ntpure-logo.png" alt="" width="36" height="36"> NTPure
+# <img src="https://raw.githubusercontent.com/Slim5hady68/NTPure/main/images/ntpure-logo.png" alt="" width="36" height="36"> NTPure
 
 **P.A.L.M. — Practical · Adaptable · Lightweight · Minimalist**
 
@@ -10,7 +10,7 @@ No extra search bar or unnecessary widgets. Just your shortcuts and the features
 
 **[Open NTPure.app](https://ntpure.app/)** — the official home of NTPure.
 
-Version 3.5 is available for both the web app and extension. The [original GitHub Pages address](https://slim5hady68.github.io/NTPure/) remains supported.
+Version 3.5 is available for both the web app and extension. The [original GitHub Pages address](https://slim5hady68.github.io/NTPure/) remains supported for existing users but may be retired in a future release. New users are encouraged to use NTPure.app.
 
 ## Make it yours
 
@@ -22,31 +22,31 @@ Version 3.5 is available for both the web app and extension. The [original GitHu
 ## Screenshots
 
 <p align="center">
-  <a href="images/readme-331-recall.webp"><img src="images/readme-331-recall.webp" alt="Recall with the page actions menu open" width="48%"></a>
-  <a href="images/readme-331-general.webp"><img src="images/readme-331-general.webp" alt="General settings in light mode" width="48%"></a>
+  <a href="https://raw.githubusercontent.com/Slim5hady68/NTPure/main/images/readme-331-recall.webp"><img src="https://raw.githubusercontent.com/Slim5hady68/NTPure/main/images/readme-331-recall.webp" alt="Recall with the page actions menu open" width="48%"></a>
+  <a href="https://raw.githubusercontent.com/Slim5hady68/NTPure/main/images/readme-331-general.webp"><img src="https://raw.githubusercontent.com/Slim5hady68/NTPure/main/images/readme-331-general.webp" alt="General settings in light mode" width="48%"></a>
 </p>
 <p align="center"><sub>NTPure-Recall · General settings (light)</sub></p>
 
 <p align="center">
-  <a href="images/readme-331-standard-grid.webp"><img src="images/readme-331-standard-grid.webp" alt="Standard grid settings in dark mode" width="48%"></a>
-  <a href="images/readme-331-grouped-grid.webp"><img src="images/readme-331-grouped-grid.webp" alt="Grouped shortcut settings in light mode" width="48%"></a>
+  <a href="https://raw.githubusercontent.com/Slim5hady68/NTPure/main/images/readme-331-standard-grid.webp"><img src="https://raw.githubusercontent.com/Slim5hady68/NTPure/main/images/readme-331-standard-grid.webp" alt="Standard grid settings in dark mode" width="48%"></a>
+  <a href="https://raw.githubusercontent.com/Slim5hady68/NTPure/main/images/readme-331-grouped-grid.webp"><img src="https://raw.githubusercontent.com/Slim5hady68/NTPure/main/images/readme-331-grouped-grid.webp" alt="Grouped shortcuts" width="48%"></a>
 </p>
 <p align="center"><sub>Standard grid (dark) · Grouped shortcuts (light)</sub></p>
 
 <p align="center">
-  <a href="images/readme-331-editor.webp"><img src="images/readme-331-editor.webp" alt="Shortcut editor" width="48%"></a>
-  <a href="images/readme-icon-styles.webp"><img src="images/readme-icon-styles.webp" alt="NTPure's three icon styles" width="48%"></a>
+  <a href="https://raw.githubusercontent.com/Slim5hady68/NTPure/main/images/readme-331-editor.webp"><img src="https://raw.githubusercontent.com/Slim5hady68/NTPure/main/images/readme-331-editor.webp" alt="Shortcut editor" width="48%"></a>
+  <a href="https://raw.githubusercontent.com/Slim5hady68/NTPure/main/images/readme-icon-styles.webp"><img src="https://raw.githubusercontent.com/Slim5hady68/NTPure/main/images/readme-icon-styles.webp" alt="NTPure's three icon styles" width="48%"></a>
 </p>
 <p align="center"><sub>Shortcut editor · Three icon styles</sub></p>
 
-## <img src="images/ntpure-recall-logo.png" alt="" width="28" height="28"> NTPure-Recall
+## <img src="https://raw.githubusercontent.com/Slim5hady68/NTPure/main/images/ntpure-recall-logo.png" alt="" width="28" height="28"> NTPure-Recall
 
 **Pick up where you left off.**
 
 Recall is an optional extension feature for finding an article you were reading, a product you were comparing or a page you closed earlier.
 
 - Remembers up to 200 recent non-home pages for 14 days, with related pages grouped by website and the most recent shown first.
-- Pin important pages indefinitely, save them as shortcuts or remove individual entries. Pins have no timed expiry and remain until unpinned, removed, excluded for privacy or Recall data is cleared.
+- Pin important pages indefinitely, save them as shortcuts or remove individual entries or clear unpinned pages from a website group without affecting browser history. Pins have no timed expiry and remain until unpinned, removed, excluded for privacy or Recall data is cleared.
 - Cleaner titles and descriptions help distinguish pages; common tracking-only URL duplicates are consolidated.
 - Return to an existing matching tab or reopen a closed page.
 - Optional reading-position memory saves your place and can identify selected product colours and sizes on supported websites.
@@ -101,11 +101,11 @@ Favicons may be requested from Kiwi, Google or the shortcut website. See the [pr
 
 ## Lightweight by design
 
-NTPure is event-driven, with no continuous background polling. Settings load on demand, and Recall avoids redundant updates from unrelated tab closures. Version 3.5 also optimises local storage by separating reading positions and product details into per-page records, reducing unnecessary storage writes. Earlier testing on a Pixel 7 Pro in BareBrowser observed approximately 45 MB of memory use when the extension's service worker was active; actual usage varies.
+NTPure is event-driven, with no continuous background polling. Settings load on demand, and Recall avoids redundant updates from unrelated tab closures. Version 3.5 also optimises local storage by separating reading positions and product details into per-page records, reducing unnecessary storage writes. Recent testing on a Pixel 7 Pro in BareBrowser observed memory usage below 40 MB with the extension's service worker active; actual usage varies.
 
 ## Project and distribution
 
-[NTPure.app](https://ntpure.app/) is live. GitHub remains the home of the project source code, extension downloads and issue reporting. A Chrome Web Store release is planned.
+[NTPure.app](https://ntpure.app/) is live. GitHub remains the home of the project source code, extension downloads and issue reporting. A Chrome Web Store listing has been submitted for review.
 
 ## Licence
 
@@ -121,5 +121,5 @@ See [Branding Guidelines](BRANDING.md) for use of the NTPure name, logos and vis
 *Minimalist by design. Personalised by you.*
 
 <p align="center">
-  <img src="images/jt26ai-logo.png" alt="JT26~ai" width="80">
+  <img src="https://raw.githubusercontent.com/Slim5hady68/NTPure/main/images/jt26ai-logo.png" alt="JT26~ai" width="80">
 </p>
