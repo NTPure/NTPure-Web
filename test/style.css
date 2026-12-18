@@ -327,6 +327,8 @@ main {
 .settings-sheet iframe {display:block;width:100%;height:calc(100% - 32px)!important;margin-top:32px!important;border:0;background:#050607;overflow:auto;overflow-y:auto;}
 .sheet-handle-zone,.sheet-handle {display:none!important;}
 .settings-handle-trigger {position:fixed!important;top:auto!important;left:auto!important;right:9px!important;bottom:7px!important;transform:none!important;width:42px!important;height:42px!important;display:flex;align-items:center;justify-content:center;z-index:35!important;background:transparent!important;border:0!important;border-radius:50%;padding:0;cursor:pointer;color:#777!important;touch-action:manipulation!important;}
+#open-settings { -webkit-tap-highlight-color:transparent; }
+#open-settings:active, #open-settings:focus:not(:focus-visible) { outline:none; box-shadow:none; }
 .settings-handle-trigger:focus-visible {outline:2px solid #888;outline-offset:-3px;border-radius:10px;}
 .settings-handle-trigger svg {display:block;flex:none;color:#a0a0a0!important;stroke:#a0a0a0!important;width:12px;height:12px;}
 

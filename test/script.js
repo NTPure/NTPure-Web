@@ -314,7 +314,7 @@ function openModal(index = null) {
   enterNtpLayer(modal,document.getElementById('close-modal'),()=>{
     if(!shortcutGroupPicker.close(true)&&!iconPicker.close(true))closeModal();
   });
-  if(site || index===null) setTimeout(() => {if(!modal.hidden)nameInput.focus();}, 50);
+  if(index===null) setTimeout(() => {if(!modal.hidden)nameInput.focus();}, 50);
 }
 
 function selectAddType(folder) {
