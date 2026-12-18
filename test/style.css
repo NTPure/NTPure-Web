@@ -601,3 +601,15 @@ body.shortcut-edit-mode #shortcuts .slot.join-target>.icon{outline:3px solid #60
 
 /* Keep long presses on editor buttons out of Android text selection. */
 #modal button { -webkit-user-select:none; user-select:none; }
+
+/* Transparent hit target while a held shortcut opens its editor. */
+body.shortcut-press::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  pointer-events: auto;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}

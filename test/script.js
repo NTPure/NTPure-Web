@@ -713,9 +713,7 @@ function finishDrag(e,cancel=false){
  g.target?.classList.remove('swap-target','join-target');
  if(g.drag)document.querySelector('#edit-mode-bar span').textContent='Hold & drag to rearrange';
  if(g.armed||g.drag||cancel||g.held)consumeTap=true;
- if(!cancel&&g.editOnRelease&&!editMode&&!ntpMain.inert&&g.slot.isConnected&&allSites[g.index]===g.item){
-  editAt(g.slot);
- }
+ if(g.guard)document.body.classList.remove('shortcut-press');
  if(!cancel&&g.drag){
   const ending=hitTile(e.clientX,e.clientY);
   if(ending===g.target)place(g,ending);
@@ -733,10 +731,12 @@ document.addEventListener('pointerdown',e=>{
  g.timer=setTimeout(()=>{
   if(gesture!==g||!slot.isConnected||ntpMain.inert)return;
   if(editMode){g.armed=true;slot.classList.add('drag-ready');return;}
-  // Keep the editor out from under an active Android long press.
+  if(allSites[g.index]!==g.item)return;
   g.held=true;consumeTap=true;
-  g.editOnRelease=e.pointerType==='touch';
-  if(!g.editOnRelease)editAt(slot);
+  // Keep the initiating finger off the editor until release or cancellation.
+  g.guard=e.pointerType==='touch';
+  if(g.guard)document.body.classList.add('shortcut-press');
+  editAt(slot);
  },editMode?320:450);
 },true);
 document.addEventListener('pointermove',e=>{
@@ -762,6 +762,9 @@ window.addEventListener('blur',()=>finishDrag(null,true));
 window.addEventListener('pagehide',()=>finishDrag(null,true));
 document.addEventListener('click',e=>{
  if(consumeTap&&e.detail){e.preventDefault();e.stopImmediatePropagation();consumeTap=false;}
+},true);
+document.addEventListener('contextmenu',e=>{
+ if(gesture?.guard)e.preventDefault();
 },true);
 shortcuts.addEventListener('contextmenu',e=>{
  e.preventDefault();const slot=e.target.closest('.slot:not(.empty)');
