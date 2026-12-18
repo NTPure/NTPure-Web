@@ -208,9 +208,9 @@ backupInput.addEventListener("change", async () => {
 document.getElementById('edit-shortcuts').addEventListener('click', () => {
   if (window.parent !== window) {
     window.parent.postMessage({type:'ntpam-edit-shortcuts'}, location.origin);
-    setStatus('Hold & drag to rearrange. Tap Done when finished.');
+    setStatus('Tap a shortcut to edit it, then select Done.');
   } else {
-    setStatus('Open Settings from the New Tab Page to organise shortcuts.', true);
+    setStatus('Open Settings from the New Tab Page to edit shortcuts.', true);
   }
 });
 

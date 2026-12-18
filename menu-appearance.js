@@ -11,8 +11,9 @@
   root.dataset.ntpureReduceEffects=String(reduced);
   const toggle=document.getElementById('reduce-visual-effects');if(toggle)toggle.checked=reduced;
   for(const b of document.querySelectorAll('[data-menu-theme-choice]'))b.setAttribute('aria-pressed',String(b.dataset.menuThemeChoice===theme));
-  // The extension observes these attributes and targets its own frame.
-  // Avoid addressing a different installation's extension ID.
+  // Only send the display preference to the known Recall settings frame.
+  const frame=document.querySelector('#ntpure-optional-features iframe');
+  if(frame?.contentWindow)frame.contentWindow.postMessage({type:'ntpure-menu-theme',theme,reduced},'chrome-extension://alneclhfofpbbhjjkahmemkojoichibj');
  }
  function mount(){
   const controls=document.getElementById('control-colours');
