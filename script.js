@@ -57,6 +57,8 @@ const removeButton = document.getElementById("remove-shortcut");
 const iconSource = document.getElementById("icon-source");
 const iconUpload = document.getElementById("icon-upload");
 
+const changeIcon=document.getElementById("change-icon");
+changeIcon.addEventListener("click",()=>{iconUpload.value="";iconUpload.click();});
 const iconPreview = document.getElementById("icon-preview");
 let uploadedIcon = "", iconUploadRevision=0;
 const providerChoices = ["kiwi","google","website"];
@@ -73,7 +75,13 @@ function iconChoice(site) {
 function updateIconEditor() {
   const source=iconSource.value;
   iconTokens.delete(iconPreview);iconPreview.onload=null;
-  document.getElementById("icon-upload-wrap").hidden = source !== "upload";
+  const hasImage=source==="upload"&&!!uploadedIcon;
+  document.getElementById("icon-upload-wrap").hidden=source!=="upload"||hasImage;
+  changeIcon.hidden=!hasImage;
+  document.getElementById("preview-label").hidden=hasImage;
+  const uploadOption=iconSourceMenu.querySelector('[data-source="upload"]');
+  const label=uploadedIcon?"Custom image":"Upload image";
+  if(uploadOption.textContent!==label){uploadOption.textContent=label;syncIconSourcePicker();}
   document.getElementById("refresh-icon").hidden=source==="upload";
   iconPreview.onerror=null;
   if(source==="upload" || source==="legacy") {
@@ -166,7 +174,7 @@ let sites = Array(TOTAL_SLOTS).fill(null);
 let allSites=Array(90).fill(null), activePage=0, lastSitesRaw=null;
 let editingIndex = null;
 let editMode = false;
-let highlightedTarget = null;
+
 
 
 function positionEditModeBar() {
@@ -181,6 +189,14 @@ function positionEditModeBar() {
 }
 function setEditMode(enabled) {
   editMode = Boolean(enabled);
+  // Keep this flag on the current history entry only. Back can rebuild
+  // the document, while a new tab must start with normal gestures.
+  try {
+    const state = {...history.state};
+    if (editMode) state.ntpureOrganise = true;
+    else delete state.ntpureOrganise;
+    history.replaceState(state, '');
+  } catch { /* Keep the current UI usable if history changes are blocked. */ }
   document.body.classList.toggle('shortcut-edit-mode', editMode);
   const bar = document.getElementById('edit-mode-bar');
   bar.hidden = !editMode;
@@ -298,7 +314,7 @@ function openModal(index = null) {
   enterNtpLayer(modal,document.getElementById('close-modal'),()=>{
     if(!shortcutGroupPicker.close(true)&&!iconPicker.close(true))closeModal();
   });
-  if(site || index===null) setTimeout(() => {if(!modal.hidden)nameInput.focus();}, 50);
+  if(index===null) setTimeout(() => {if(!modal.hidden)nameInput.focus();}, 50);
 }
 
 function selectAddType(folder) {
@@ -617,6 +633,142 @@ function appendShortcutIcon(slot,site,previousIcons){
  const key=site.url+"|"+iconKey;
  slot.append(previousIcons.get(key)||makeIcon(site));previousIcons.delete(key);
 }
+// The same pointer controller serves both grids. Editing never depends on
+// the duration of a release. Only Organise mode can change positions.
+let gesture=null,consumeTap=false;
+const grouped=()=>preferences.layoutStyle==='grouped';
+const absoluteIndex=slot=>Number(slot.dataset.index)+(grouped()?0:activePage*18);
+function editAt(slot){
+ if(!slot.isConnected||ntpMain.inert)return;
+ if(grouped())openGroupedItem(absoluteIndex(slot),slot.closest('.group-grid').dataset.groupId);
+ else openModal(Number(slot.dataset.index));
+}
+function groupCopy(site,id){
+ const copy={...site};delete copy.groupId;
+ if(id&&id!=='general')copy.groupId=id;
+ return copy;
+}
+function place(g,dest){
+ if(!dest||dest===g.slot||!g.slot.isConnected||!dest.isConnected)return;
+ const i=g.index,src=allSites[i],add=grouped()&&dest.classList.contains('empty');
+ const j=add?null:absoluteIndex(dest),other=add?null:allSites[j];
+ const toGroup=dest.closest('.group-grid')?.dataset.groupId;
+ const fromGroup=g.slot.closest('.group-grid')?.dataset.groupId;
+ if(!src||src!==g.item||(!add&&!Number.isInteger(j)))return;
+ const backup=allSites.slice();
+ if(add){
+  if(fromGroup===toGroup)return;
+  allSites[i]=groupCopy(src,toGroup);
+ }else if(g.merge&&other&&src.type!=='folder'){
+  const incoming=groupCopy(src,toGroup||other.groupId);
+  if(other.type==='folder'){
+   if(other.items.length>=24)return;
+   allSites[j]={...other,items:[...other.items,incoming]};
+  }else allSites[j]={type:'folder',name:'Folder',...NTPureGroups.id(other),items:[other,incoming]};
+  allSites[i]=null;
+ }else{
+  allSites[i]=other&&grouped()?groupCopy(other,fromGroup):other;
+  allSites[j]=grouped()?groupCopy(src,toGroup):src;
+ }
+ sites=allSites.slice(activePage*18,activePage*18+18);
+ try{saveSites();}catch(err){
+  allSites=backup;sites=allSites.slice(activePage*18,activePage*18+18);
+  if(err?.message?.startsWith('Shortcuts changed')){loadSites();ntpNotice(err.message);}
+  else ntpNotice('Could not save this move. Storage may be full.');
+ }
+ render();positionEditModeBar();
+}
+function hitTile(x,y){
+ const node=document.elementFromPoint(x,y)?.closest('#shortcuts .slot');
+ return node&&shortcuts.contains(node)?node:null;
+}
+function mark(g,target){
+ if(target===g.slot)target=null;
+ if(target===g.target)return;
+ clearTimeout(g.mergeTimer);
+ g.target?.classList.remove('swap-target','join-target');
+ g.target=target;g.merge=false;
+ const hint=document.querySelector('#edit-mode-bar span');
+ hint.textContent='Hold & drag to rearrange';
+ if(!target)return;
+ if(grouped()&&target.classList.contains('empty')&&target.parentElement===g.slot.parentElement){
+  hint.textContent='Drop on another group’s +';return;
+ }
+ target.classList.add('swap-target');
+ const other=target.classList.contains('empty')?null:allSites[absoluteIndex(target)];
+ hint.textContent=other?'Release to swap':'Release to move';
+ if(!other||g.item.type==='folder'||(other.type==='folder'&&other.items.length>=24))return;
+ hint.textContent='Drop to swap · Hold to group';
+ g.mergeTimer=setTimeout(()=>{
+  if(gesture!==g||target!==g.target)return;
+  g.merge=true;target.classList.add('join-target');
+  hint.textContent=other.type==='folder'?'Release to add to folder':'Release to create folder';
+ },550);
+}
+function finishDrag(e,cancel=false){
+ const g=gesture;
+ if(!g||(e&&g.id!==e.pointerId))return;
+ gesture=null;clearTimeout(g.timer);clearTimeout(g.mergeTimer);
+ g.ghost?.remove();g.slot.classList.remove('drag-ready','dragging');
+ g.target?.classList.remove('swap-target','join-target');
+ if(g.drag)document.querySelector('#edit-mode-bar span').textContent='Hold & drag to rearrange';
+ if(g.armed||g.drag||cancel||g.held)consumeTap=true;
+ if(!cancel&&g.editOnRelease&&!editMode&&!ntpMain.inert&&g.slot.isConnected&&allSites[g.index]===g.item){
+  editAt(g.slot);
+ }
+ if(!cancel&&g.drag){
+  const ending=hitTile(e.clientX,e.clientY);
+  if(ending===g.target)place(g,ending);
+ }
+}
+document.addEventListener('pointerdown',e=>{
+ if(gesture){finishDrag(null,true);return;}
+ consumeTap=false;
+ if(!e.isPrimary||e.button!==0||ntpMain.inert)return;
+ const slot=e.target.closest('#shortcuts .slot:not(.empty)');
+ if(!slot)return;
+ const index=absoluteIndex(slot);
+ const g=gesture={id:e.pointerId,index,slot,item:allSites[index],x:e.clientX,y:e.clientY};
+ try{slot.setPointerCapture(g.id);}catch{}
+ g.timer=setTimeout(()=>{
+  if(gesture!==g||!slot.isConnected||ntpMain.inert)return;
+  if(editMode){g.armed=true;slot.classList.add('drag-ready');return;}
+  // Keep the editor out from under an active Android long press.
+  g.held=true;consumeTap=true;
+  g.editOnRelease=e.pointerType==='touch';
+  if(!g.editOnRelease)editAt(slot);
+ },editMode?320:450);
+},true);
+document.addEventListener('pointermove',e=>{
+ const g=gesture;if(!g||e.pointerId!==g.id||g.held)return;
+ const dx=e.clientX-g.x,dy=e.clientY-g.y;
+ if(!g.drag&&Math.hypot(dx,dy)<11)return;
+ if(!editMode||!g.armed){finishDrag(e,true);return;}
+ if(!g.drag){
+  clearTimeout(g.timer);g.drag=true;
+  const rect=g.slot.getBoundingClientRect();
+  g.ghost=g.slot.cloneNode(true);g.ghost.className='slot move-copy';
+  g.ghost.setAttribute('aria-hidden','true');
+  g.ghost.removeAttribute('data-index');g.ghost.inert=true;
+  Object.assign(g.ghost.style,{left:rect.left+'px',top:rect.top+'px',width:rect.width+'px',height:rect.height+'px'});
+  document.body.append(g.ghost);g.slot.classList.remove('drag-ready');g.slot.classList.add('dragging');
+ }
+ g.ghost.style.transform='translate3d('+dx+'px,'+dy+'px,0) scale(1.06)';
+ mark(g,hitTile(e.clientX,e.clientY));
+},true);
+document.addEventListener('pointerup',e=>finishDrag(e),true);
+for(const type of ['pointercancel','lostpointercapture'])document.addEventListener(type,e=>finishDrag(e,true),true);
+window.addEventListener('blur',()=>finishDrag(null,true));
+window.addEventListener('pagehide',()=>finishDrag(null,true));
+document.addEventListener('click',e=>{
+ if(consumeTap&&e.detail){e.preventDefault();e.stopImmediatePropagation();consumeTap=false;}
+},true);
+shortcuts.addEventListener('contextmenu',e=>{
+ e.preventDefault();const slot=e.target.closest('.slot:not(.empty)');
+ if(!editMode&&slot&&e.button===2&&e.pointerType!=='touch'&&!gesture)editAt(slot);
+});
+shortcuts.addEventListener('dragstart',e=>e.preventDefault());
+
 function renderGrouped() {
   const scroll=window.scrollY;
   const previousIcons=collectPreviousIcons();
@@ -631,14 +783,14 @@ function renderGrouped() {
     if(!items.length && !editMode && groups.length>1 && group.id==="general")continue;
     const section=document.createElement("section");section.className="shortcut-group";
     const heading=document.createElement("h2");heading.textContent=group.name;section.append(heading);
-    const grid=document.createElement("div");grid.className="group-grid";
+    const grid=document.createElement("div");grid.className="group-grid";grid.dataset.groupId=group.id;
     for(const [site,i] of items){
       const slot=document.createElement("button");slot.type="button";slot.className="slot";slot.dataset.index=String(i);
       slot.setAttribute("aria-label",site.name);
       appendShortcutIcon(slot,site,previousIcons);
       const label=document.createElement("span");label.className="label";label.textContent=site.name;slot.append(label);
-      slot.onclick=()=>{if(editMode||site.type==="folder"){activePage=Math.floor(i/18);sites=allSites.slice(activePage*18,activePage*18+18);if(site.type==="folder")openFolder(i%18,editMode);else openGroupedItem(i,group.id);}else location.assign(site.url);};
-      slot.oncontextmenu=e=>{e.preventDefault();openGroupedItem(i,group.id);};
+      slot.onclick=()=>{if(site.type==="folder"){activePage=Math.floor(i/18);sites=allSites.slice(activePage*18,activePage*18+18);openFolder(i%18,false);}else location.assign(site.url);};
+      
       grid.append(slot);
     }
     if(canAdd){
@@ -653,6 +805,7 @@ function renderGrouped() {
   shortcuts.replaceChildren(fragment);if(scroll)window.scrollTo(0,scroll);
 }
 function render() {
+  if(gesture)finishDrag(null,true);
   renderDots();
   if(preferences.layoutStyle==="grouped"){renderGrouped();return;}
   // Keep already-loaded icon elements when rebuilding the grid.
@@ -690,186 +843,16 @@ function render() {
       label.textContent = site.name;
       slot.appendChild(label);
 
-      // Hold to drag. The editor never opens from a stationary hold.
-      let pointerId = null;
-      let holdTimer = null;
-      let startX = 0, startY = 0;
-      let armed = false, moving = false, suppressClick = false;
-      let targetIndex = null;
-      let suppressionTimer = null;
-      let originRect = null;
-      let slotRects = null;
-      let liveTarget = null;
-      let lastX = 0, lastY = 0;
-      let animationFrame = null;
-      let mergeTimer = null, mergeTarget = null, mergeReady = false;
-      function clearMerge(){clearTimeout(mergeTimer);mergeTimer=null;mergeTarget=null;mergeReady=false;highlight(null);}
-      function trackTarget(index,x,y){
-        const r=slotRects?.[index], dest=sites[index];
-        const eligible=index!==null&&index!==i&&site.type!=="folder"&&dest&&(dest.type!=="folder"||dest.items.length<24)&&r&&Math.abs(x-r.left-r.width/2)<r.width*.32&&Math.abs(y-r.top-r.height/2)<r.height*.32;
-        if(!eligible){clearMerge();setLiveTarget(index===i?null:index);return;}
-        if(mergeTarget===index)return;
-        clearMerge();mergeTarget=index;setLiveTarget(null);
-        mergeTimer=setTimeout(()=>{if(moving&&mergeTarget===index){mergeReady=true;highlight(index);}},550);
-      }
-
-      function updateLivePosition() {
-        animationFrame = null;
-        if (!moving || !originRect) return;
-        slot.style.transform = `translate3d(${lastX - startX}px, ${lastY - startY}px, 0) scale(1.05)`;
-      }
-      function setLiveTarget(index) {
-        if (liveTarget === index) return;
-        if (liveTarget !== null) {
-          const old = shortcuts.children[liveTarget];
-          if (old) { old.style.transform = ""; old.classList.remove("slot-displaced"); }
-        }
-        liveTarget = index;
-        if (index !== null && index !== i && slotRects) {
-          const target = shortcuts.children[index];
-          if (target) {
-            const dx = originRect.left - slotRects[index].left;
-            const dy = originRect.top - slotRects[index].top;
-            target.classList.add("slot-displaced");
-            target.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
-          }
-        }
-      }
-      function findLiveTarget(x, y) {
-        if (!slotRects) return null;
-        const bounds = shortcuts.getBoundingClientRect();
-        if (x < bounds.left || x > bounds.right || y < bounds.top || y > bounds.bottom) return null;
-        let best = null, distance = Infinity;
-        for (let j = 0; j < slotRects.length; j++) {
-          const rect = slotRects[j];
-          const d = Math.hypot(x - (rect.left + rect.width / 2), y - (rect.top + rect.height / 2));
-          if (d < distance) { distance = d; best = j; }
-        }
-        return best;
-      }
-
-      function highlight(index) {
-        const next = index !== i ? index : null;
-        if (highlightedTarget === next) return;
-        if (highlightedTarget !== null) {
-          const previous = shortcuts.children[highlightedTarget];
-          if (previous) previous.classList.remove("drag-over");
-        }
-        highlightedTarget = next;
-        if (next !== null) {
-          const target = shortcuts.children[next];
-          if (target) target.classList.add("drag-over");
-        }
-      }
-      function resetGesture(cancelled = false) {
-        clearTimeout(holdTimer);
-        if (pointerId === null) return;
-        const wasDrag = armed || moving;
-        const destination = targetIndex;
-        const merge = mergeReady && mergeTarget === destination;
-        clearMerge();
-        const changed = moving && !cancelled && destination !== null && destination !== i;
-        if (animationFrame !== null) cancelAnimationFrame(animationFrame);
-        animationFrame = null;
-        setLiveTarget(null);
-        slot.style.transform = "";
-        slot.classList.remove("drag-ready", "dragging");
-        if (wasDrag) {
-          suppressClick = true;
-          clearTimeout(suppressionTimer);
-          suppressionTimer = setTimeout(() => { suppressClick = false; }, 700);
-        }
-        pointerId = null;
-        armed = moving = false;
-        originRect = slotRects = null;
-        liveTarget = null;
-        highlight(null);
-        if (changed) {
-          const before=JSON.stringify(sites);
-          if(merge && sites[i]?.type!=="folder" && sites[destination]){
-            const dest=sites[destination];
-            if(dest.type==="folder" && dest.items.length<24){dest.items.push(sites[i]);sites[i]=null;}
-            else if(dest.type!=="folder"){sites[destination]={type:"folder",name:"Folder",...NTPureGroups.id(dest),items:[dest,sites[i]]};sites[i]=null;}
-          }else [sites[i], sites[destination]] = [sites[destination], sites[i]];
-          try{saveSites();}catch(err){sites=JSON.parse(before);allSites.splice(activePage*18,18,...sites);if(err?.message?.startsWith("Shortcuts changed")){loadSites();ntpNotice(err.message);}else alert("Unable to save changes. Storage may be full.");}
-          render();
-        }
-      }
-      slot.addEventListener("pointerdown", event => {
-        if (editMode || event.button !== 0 || pointerId !== null || !modal.hidden) return;
-        pointerId = event.pointerId;
-        // Keep touch events directed to the shortcut throughout the hold and drag.
-        try { slot.setPointerCapture(event.pointerId); } catch {}
-        startX = event.clientX;
-        startY = event.clientY;
-        targetIndex = null;
-        originRect = slotRects = null;
-        liveTarget = null;
-        armed = moving = false;
-        clearTimeout(holdTimer);
-        // Leave ordinary taps uncaptured so the browser can handle them naturally.
-        holdTimer = setTimeout(() => {
-          if (pointerId !== event.pointerId) return;
-          armed = true;
-                  slotRects = Array.from(shortcuts.children, el => el.getBoundingClientRect());
-          originRect = slotRects[i];
-          slot.classList.add("drag-ready");
-        }, 450);
-      });
-      slot.addEventListener("pointermove", event => {
-        if (pointerId !== event.pointerId) return;
-        const distance = Math.hypot(event.clientX - startX, event.clientY - startY);
-        if (!armed) {
-          if (distance > 12) resetGesture(true);
-          return;
-        }
-        if (distance > 9) {
-          moving = true;
-          slot.classList.remove("drag-ready");
-          slot.classList.add("dragging");
-        }
-        if (moving) {
-          event.preventDefault();
-          lastX = event.clientX;
-          lastY = event.clientY;
-          if (animationFrame === null) animationFrame = requestAnimationFrame(updateLivePosition);
-          targetIndex = findLiveTarget(event.clientX, event.clientY);
-          trackTarget(targetIndex,event.clientX,event.clientY);
-        }
-      });
-      slot.addEventListener("pointerup", event => {
-        if (pointerId === event.pointerId) resetGesture(false);
-      });
-      slot.addEventListener("pointercancel", event => {
-        if (pointerId === event.pointerId) resetGesture(true);
-      });
-      slot.addEventListener("lostpointercapture", event => {
-        if (pointerId === event.pointerId) resetGesture(true);
-      });
-      slot.addEventListener("contextmenu", event => {
-        event.preventDefault();
-        // A touch long-press may synthesize a context menu: never open Edit for it.
-        if (event.pointerType === "touch" || pointerId !== null) return;
-        if (modal.hidden) openModal(i);
-      });
-      slot.addEventListener("click", event => {
-        if (suppressClick || !modal.hidden) {
-          event.preventDefault();
-          return;
-        }
-        if (editMode) {
-          event.preventDefault();
-          openModal(i);
-          return;
-        }
+      slot.addEventListener("click",event=>{
+        if(!modal.hidden)return;
         // Navigate on the first tap; no 350ms double-tap wait.
-        if(site.type==="folder")openFolder(i,false);else window.location.assign(site.url);
+        if(site.type==="folder")openFolder(i,false);else location.assign(site.url);
       });
     }
 
     fragment.appendChild(slot);
   }
-  highlightedTarget = null;
+
   shortcuts.replaceChildren(fragment);
 }
 
@@ -1039,6 +1022,7 @@ document.querySelector('main').addEventListener('click',e=>{if(performance.now()
 loadSites();
 loadPreferences();
 initFolders();
+if (history.state?.ntpureOrganise === true) setEditMode(true);
 // Two animation frames allow an initial paint; timer also covers hidden tabs.
 const startupIconTimer = setTimeout(releaseStartupIcons, 250);
 requestAnimationFrame(()=>requestAnimationFrame(()=>{clearTimeout(startupIconTimer);releaseStartupIcons();}));
@@ -1206,7 +1190,7 @@ function initFolders(){
    b.addEventListener('pointermove',e=>{if(id!==e.pointerId)return;const d=Math.hypot(e.clientX-x0,e.clientY-y0);if(!armed){if(d>12)finish(e,true);return;}if(d>9&&!drag){drag=true;ghost=b.firstElementChild.cloneNode(true);ghost.classList.add('folder-drag-ghost');document.body.append(ghost);row.classList.remove('folder-drop-target');}if(!drag)return;e.preventDefault();ghost.style.left=e.clientX+'px';ghost.style.top=e.clientY+'px';clearMark();marked=target(e.clientX,e.clientY);marked?.classList.add('folder-drop-target');});
    b.addEventListener('pointerup',e=>finish(e,false));for(const type of ['pointercancel','lostpointercapture'])b.addEventListener(type,e=>finish(e,true));b.addEventListener('contextmenu',e=>e.preventDefault());
  }
- function refresh(){if(overlay.hidden)return;const f=current();if(!f||f.type!=='folder'){closeFolder();return;} $('folder-title').textContent=f.name;$('folder-name').value=f.name;$('folder-group-wrap').hidden=preferences.layoutStyle!=='grouped';fillGroupPicker(folderGroupPicker,f);$('folder-tools').hidden=!managing;$('folder-edit').hidden=managing;$('folder-delete').textContent=f.items.length?'Dissolve folder':'Remove empty folder';clearFolderRows();const list=$('folder-items');f.items.forEach((item,j)=>{const row=document.createElement('div');row.className='folder-item';const b=document.createElement('button');b.type='button';b.append(makeIcon(item),document.createTextNode(item.name));b.onclick=()=>{if(!b.dataset.suppress)location.assign(item.url);};bindFolderDrag(b,row,j);row.append(b);if(managing){const out=document.createElement('button');out.textContent='Move out';out.onclick=()=>{if(f.items.length===1){dissolveFolder();return;}const dest=freeSlots()[0]??-1;if(dest<0){$('folder-status').textContent='Make an empty grid slot first.';return;}sites[dest]=inFolderGroup(f.items.splice(j,1)[0],f);collapseFolder(f);commit();refresh();};row.append(out);const del=document.createElement('button');del.textContent='Remove';del.onclick=()=>{if(confirm('Remove '+item.name+'?')){f.items.splice(j,1);collapseFolder(f);commit();refresh();}};row.append(del);}list.append(row);});const pick=$('folder-pick');pick.replaceChildren();sites.forEach((x,k)=>{if(x&&x.type!=='folder'){const o=document.createElement('option');o.value=k;o.textContent=x.name;pick.append(o);}});$('folder-move').disabled=!pick.options.length||f.items.length>=24;$('folder-add').disabled=f.items.length>=24;}
+ function refresh(){if(overlay.hidden)return;const f=current();if(!f||f.type!=='folder'){closeFolder();return;} $('folder-title').textContent=f.name;$('folder-name').value=f.name;$('folder-group-wrap').hidden=preferences.layoutStyle!=='grouped';fillGroupPicker(folderGroupPicker,f);$('folder-tools').hidden=!managing;$('folder-edit').hidden=managing;$('folder-delete').textContent=f.items.length?'Dissolve folder':'Remove empty folder';clearFolderRows();const list=$('folder-items');f.items.forEach((item,j)=>{const row=document.createElement('div');row.className='folder-item';const b=document.createElement('button');b.type='button';b.append(makeIcon(item),document.createTextNode(item.name));b.onclick=()=>{if(!b.dataset.suppress){closeFolder();location.assign(item.url);}};bindFolderDrag(b,row,j);row.append(b);if(managing){const out=document.createElement('button');out.textContent='Move out';out.onclick=()=>{if(f.items.length===1){dissolveFolder();return;}const dest=freeSlots()[0]??-1;if(dest<0){$('folder-status').textContent='Make an empty grid slot first.';return;}sites[dest]=inFolderGroup(f.items.splice(j,1)[0],f);collapseFolder(f);commit();refresh();};row.append(out);const del=document.createElement('button');del.textContent='Remove';del.onclick=()=>{if(confirm('Remove '+item.name+'?')){f.items.splice(j,1);collapseFolder(f);commit();refresh();}};row.append(del);}list.append(row);});const pick=$('folder-pick');pick.replaceChildren();sites.forEach((x,k)=>{if(x&&x.type!=='folder'){const o=document.createElement('option');o.value=k;o.textContent=x.name;pick.append(o);}});$('folder-move').disabled=!pick.options.length||f.items.length>=24;$('folder-add').disabled=f.items.length>=24;}
  window.openFolder=(i,edit)=>{index=i;managing=edit;overlay.hidden=false;enterNtpLayer(overlay,$('folder-close'),()=>{if(!folderGroupPicker.close(true))closeFolder();});$('folder-status').textContent='';$('folder-new-name').value='';$('folder-new-url').value='';refresh();};
  $('folder-create-form').onsubmit=e=>{e.preventDefault();const i=editingIndex,name=$('new-folder-name').value.trim();if(i===null||sites[i])return;if(!name){$('folder-create-error').textContent='Enter a folder name.';return;}sites[i]={type:'folder',name,items:[],...NTPureGroups.id({groupId:preferences.layoutStyle==='grouped'?pendingGroup:null})};if(commit()){closeModal();window.openFolder(i,false);}else $('folder-create-error').textContent='Unable to save folder.';};
  $('folder-close').onclick=closeFolder;overlay.onclick=e=>{if(e.target===overlay)closeFolder();};$('folder-edit').onclick=()=>{managing=true;refresh();};

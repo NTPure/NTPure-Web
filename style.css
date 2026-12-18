@@ -327,6 +327,8 @@ main {
 .settings-sheet iframe {display:block;width:100%;height:calc(100% - 32px)!important;margin-top:32px!important;border:0;background:#050607;overflow:auto;overflow-y:auto;}
 .sheet-handle-zone,.sheet-handle {display:none!important;}
 .settings-handle-trigger {position:fixed!important;top:auto!important;left:auto!important;right:9px!important;bottom:7px!important;transform:none!important;width:42px!important;height:42px!important;display:flex;align-items:center;justify-content:center;z-index:35!important;background:transparent!important;border:0!important;border-radius:50%;padding:0;cursor:pointer;color:#777!important;touch-action:manipulation!important;}
+#open-settings { -webkit-tap-highlight-color:transparent; }
+#open-settings:active, #open-settings:focus:not(:focus-visible) { outline:none; box-shadow:none; }
 .settings-handle-trigger:focus-visible {outline:2px solid #888;outline-offset:-3px;border-radius:10px;}
 .settings-handle-trigger svg {display:block;flex:none;color:#a0a0a0!important;stroke:#a0a0a0!important;width:12px;height:12px;}
 
@@ -580,3 +582,22 @@ html:has(body.grouped-layout){overscroll-behavior-y:contain;}
 /* Quiet feedback for a rare cold opening; no extra animation or layout. */
 #open-settings[aria-busy=true] svg{opacity:.65}
 @media(prefers-reduced-motion:reduce){#settings-sheet{transition:none!important}}
+
+#change-icon{font:inherit;font-weight:600;min-height:40px;padding:6px 14px;background:var(--aux-field,#101827);color:var(--aux-ink,#f2f2f2);border:1px solid var(--aux-line,#34558c);border-radius:9px}
+.icon-preview-row [hidden]{display:none!important}
+
+/* Organise keeps normal taps, with drag limited to occupied tiles. */
+#shortcuts .slot img{-webkit-user-drag:none;pointer-events:none}
+body.shortcut-edit-mode main #shortcuts .slot:not(.empty){touch-action:none!important}
+body.shortcut-edit-mode #shortcuts .slot:not(.empty)>.icon{outline-offset:-1px}
+body .move-copy{position:fixed!important;pointer-events:none!important;z-index:100;opacity:.94;margin:0;border:none;background:none;padding:0;will-change:transform}
+body .move-copy *{pointer-events:none}
+#shortcuts .slot.dragging{opacity:.22}
+body.shortcut-edit-mode #shortcuts .slot.drag-ready:not(.empty)>.icon,
+body.shortcut-edit-mode #shortcuts .slot.swap-target>.icon{outline:2px solid #86afff!important;outline-offset:0!important}
+body.shortcut-edit-mode #shortcuts .slot.join-target>.icon{outline:3px solid #60e6ab!important}
+#finish-editing{min-height:36px;min-width:56px}
+#edit-mode-bar{z-index:16}
+
+/* Keep long presses on editor buttons out of Android text selection. */
+#modal button { -webkit-user-select:none; user-select:none; }

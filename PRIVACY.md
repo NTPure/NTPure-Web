@@ -1,14 +1,14 @@
 # NTPure Privacy Policy
 
-NTPure is a customisable new tab page hosted at https://ntpure.app/ and the original GitHub Pages address (https://slim5hady68.github.io/NTPure/). The NTPure extension lets you choose either official address or a custom HTTP(S) website for new tabs. It also provides optional NTPure-Recall, off by default on a fresh installation.
+NTPure is hosted at https://ntpure.app/. The extension offers NTPure.app or a custom HTTP(S) website for new tabs. Optional NTPure-Recall is off by default on a fresh installation.
 
 ## Website data
 
-Shortcuts, preferences, themes, custom icons and wallpapers are stored locally in your browser. Backup and restore are user initiated. Clearing website data may remove saved settings. The two official addresses have separate website storage; settings and shortcuts can be transferred using the backup and restore feature.
+Shortcuts, preferences, themes, custom icons and wallpapers are stored locally in your browser. Backup and restore are user initiated. Clearing website data may remove saved settings. Website storage is specific to each domain. To move from another domain, export a backup there and restore it on NTPure.app.
 
 ## New tab destination
 
-The extension stores your selected new tab address locally, including the complete custom URL (which may include a query string or fragment). Each new tab navigates to that address. The destination website receives ordinary web requests and may process data under its own privacy practices; an HTTP address does not provide HTTPS encryption. Selecting a custom address does not give that website access to NTPure settings or Recall data; the extension menu continues to open the last selected official NTPure website. Optional reading-position memory operates on eligible visited websites, but not the exact configured new tab address.
+The extension stores your selected new tab address locally, including the complete custom URL (which may include a query string or fragment). Each new tab navigates to that address. The destination website receives ordinary web requests and may process data under its own privacy practices; an HTTP address does not provide HTTPS encryption. Selecting a custom address does not give that website access to NTPure settings or Recall data; the extension menu continues to open NTPure.app. Optional reading-position memory operates on eligible visited websites, but not the exact configured new tab address.
 
 ## Optional NTPure-Recall
 
@@ -22,10 +22,10 @@ The extension uses tabs, idle and storage permissions to identify foreground pag
 
 ## External services
 
-GitHub Pages hosts both official addresses and may process normal web request information according to [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+GitHub Pages hosts NTPure.app and may process normal web request information according to [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 
 While displaying shortcuts or previewing them in the editor (including while entering an address), NTPure can request icons from Kiwi Browser's logo service, Google's favicon service, or directly from the shortcut website. These services may receive the requested domain and ordinary connection information. [Google's privacy policy](https://policies.google.com/privacy) applies to its service. Visiting a shortcut opens an external site subject to its own privacy practices.
 
 ## Contact
 
-Questions can be raised through the [NTPure GitHub repository](https://github.com/slim5hady68/NTPure).
+Questions can be raised through the [NTPure GitHub repository](https://github.com/NTPure/NTPure).
