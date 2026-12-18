@@ -189,6 +189,14 @@ function positionEditModeBar() {
 }
 function setEditMode(enabled) {
   editMode = Boolean(enabled);
+  // Keep this flag on the current history entry only. Back can rebuild
+  // the document, while a new tab must start with normal gestures.
+  try {
+    const state = {...history.state};
+    if (editMode) state.ntpureOrganise = true;
+    else delete state.ntpureOrganise;
+    history.replaceState(state, '');
+  } catch { /* Keep the current UI usable if history changes are blocked. */ }
   document.body.classList.toggle('shortcut-edit-mode', editMode);
   const bar = document.getElementById('edit-mode-bar');
   bar.hidden = !editMode;
@@ -1008,6 +1016,7 @@ document.querySelector('main').addEventListener('click',e=>{if(performance.now()
 loadSites();
 loadPreferences();
 initFolders();
+if (history.state?.ntpureOrganise === true) setEditMode(true);
 // Two animation frames allow an initial paint; timer also covers hidden tabs.
 const startupIconTimer = setTimeout(releaseStartupIcons, 250);
 requestAnimationFrame(()=>requestAnimationFrame(()=>{clearTimeout(startupIconTimer);releaseStartupIcons();}));
