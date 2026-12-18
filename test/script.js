@@ -713,6 +713,9 @@ function finishDrag(e,cancel=false){
  g.target?.classList.remove('swap-target','join-target');
  if(g.drag)document.querySelector('#edit-mode-bar span').textContent='Hold & drag to rearrange';
  if(g.armed||g.drag||cancel||g.held)consumeTap=true;
+ if(!cancel&&g.editOnRelease&&!editMode&&!ntpMain.inert&&g.slot.isConnected&&allSites[g.index]===g.item){
+  editAt(g.slot);
+ }
  if(!cancel&&g.drag){
   const ending=hitTile(e.clientX,e.clientY);
   if(ending===g.target)place(g,ending);
@@ -730,7 +733,10 @@ document.addEventListener('pointerdown',e=>{
  g.timer=setTimeout(()=>{
   if(gesture!==g||!slot.isConnected||ntpMain.inert)return;
   if(editMode){g.armed=true;slot.classList.add('drag-ready');return;}
-  g.held=true;consumeTap=true;editAt(slot);
+  // Keep the editor out from under an active Android long press.
+  g.held=true;consumeTap=true;
+  g.editOnRelease=e.pointerType==='touch';
+  if(!g.editOnRelease)editAt(slot);
  },editMode?320:450);
 },true);
 document.addEventListener('pointermove',e=>{

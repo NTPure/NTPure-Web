@@ -598,3 +598,6 @@ body.shortcut-edit-mode #shortcuts .slot.swap-target>.icon{outline:2px solid #86
 body.shortcut-edit-mode #shortcuts .slot.join-target>.icon{outline:3px solid #60e6ab!important}
 #finish-editing{min-height:36px;min-width:56px}
 #edit-mode-bar{z-index:16}
+
+/* Keep long presses on editor buttons out of Android text selection. */
+#modal button { -webkit-user-select:none; user-select:none; }
