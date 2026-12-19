@@ -844,6 +844,12 @@ document.addEventListener('pointerup',e=>finishDrag(e),true);
 for(const type of ['pointercancel','lostpointercapture'])document.addEventListener(type,e=>finishDrag(e,true),true);
 window.addEventListener('blur',()=>finishDrag(null,true));
 window.addEventListener('pagehide',()=>finishDrag(null,true));
+// A held touch can generate compatibility mouse events over the newly
+// opened editor. Suppress their default focus as well as the consumed click.
+// A new pointerdown clears consumeTap, leaving the next deliberate tap alone.
+document.addEventListener('mousedown',e=>{
+ if(consumeTap&&e.sourceCapabilities?.firesTouchEvents!==false)e.preventDefault();
+},true);
 document.addEventListener('click',e=>{
  if(consumeTap&&e.detail){e.preventDefault();e.stopImmediatePropagation();consumeTap=false;}
 },true);
