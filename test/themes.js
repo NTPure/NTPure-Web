@@ -16,7 +16,7 @@
    // Cover the whole Settings sheet, including its header outside the iframe.
    const host=window.frameElement?.ownerDocument||document;
    const box=host.importNode($('theme-prompt').content.firstElementChild,true);
-   box.querySelector('bdi').textContent=title;
+   box.querySelector('#theme-title bdi').textContent=title;
    host.body.append(box);
    return new Promise(resolve=>{
      const dismiss=()=>box.close();

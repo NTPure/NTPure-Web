@@ -151,7 +151,7 @@ html[data-ntpure-menu-theme=light] #page-shortcuts .ntpure-glass-choice:has(#gla
  background:var(--menu-selected);
  border-color:var(--menu-accent);
 }
-</style><link rel="stylesheet" href="menu-appearance.css?v=352-1"><link rel="stylesheet" href="menu-components.css?v=352-4"><script src="menu-appearance.js?v=352-1" defer></script><script>if(new URLSearchParams(location.search).has("panel"))document.addEventListener("DOMContentLoaded",()=>document.body.classList.add("panel-mode"));</script><script src="groups.js?v=352-1" defer></script><script src="preferences.js?v=352-1" defer></script><script src="storage-commit.js?v=352-1" defer></script><script src="popup.js?v=352-4" defer></script><script src="settings-ui.js?v=352-4" defer></script><script src="wallpaper.js?v=352-3" defer></script><script src="themes.js?v=352-4" defer></script><style id="ntpure-preview-layout">
+</style><link rel="stylesheet" href="menu-appearance.css?v=352-1"><link rel="stylesheet" href="menu-components.css?v=352-5"><script src="menu-appearance.js?v=352-1" defer></script><script>if(new URLSearchParams(location.search).has("panel"))document.addEventListener("DOMContentLoaded",()=>document.body.classList.add("panel-mode"));</script><script src="groups.js?v=352-1" defer></script><script src="preferences.js?v=352-1" defer></script><script src="storage-commit.js?v=352-1" defer></script><script src="popup.js?v=352-4" defer></script><script src="settings-ui.js?v=352-4" defer></script><script src="wallpaper.js?v=352-3" defer></script><script src="themes.js?v=352-5" defer></script><style id="ntpure-preview-layout">
 #page-general>section.wallpaper-options,#page-general>section.clock-section,#page-general>section#control-colours,#page-shortcuts>section.backup,.ntpure-display-card{
  border:1px solid #34558c!important;border-radius:10px;background:#101827;padding:10px 12px!important;margin:0 0 9px;
 }
@@ -268,9 +268,8 @@ html[data-ntpure-menu-theme=light] #page-shortcuts .ntpure-glass-choice:has(#gla
 </section>
 </div><div id="page-sense" role="tabpanel" aria-labelledby="tab-sense" hidden><div id="sense-frame-slot"></div></div></div><p id="status" role="status" aria-live="polite"></p>  <footer>Version 3.5.2</footer>
 <template id="theme-prompt">
- <dialog id="theme-confirm" aria-labelledby="theme-title" aria-describedby="theme-question">
-  <h2 id="theme-title">Delete theme?</h2>
-  <p id="theme-question">“<bdi></bdi>” will be removed from your saved themes.</p>
+ <dialog id="theme-confirm" aria-labelledby="theme-title">
+  <h2 id="theme-title">Delete theme “<bdi></bdi>”?</h2>
   <div><button type="button" id="theme-cancel" autofocus>Cancel</button>
   <button type="button" id="theme-accept">Delete</button></div>
  </dialog>
