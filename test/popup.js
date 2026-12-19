@@ -34,27 +34,35 @@ function savePreference(key,value,continuous=false){
 }
 window.addEventListener("pagehide",flushPreferences);
 document.addEventListener("visibilitychange",()=>{if(document.hidden)flushPreferences();});
-const feedbackTimers=new Map();
+// Use the former page indicator space for all temporary confirmations.
+let feedbackFade,feedbackEnd,feedbackText='';
+function resetFeedback(){
+  clearTimeout(feedbackFade);clearTimeout(feedbackEnd);
+  status.classList.remove('fading');
+  if(status.textContent===feedbackText)status.textContent='';
+  feedbackText='';
+}
 function settingsFeedback(node,text,temporary=true){
-  clearTimeout(feedbackTimers.get(node)?.timer);
-  feedbackTimers.delete(node);
-  node.textContent=text;
-  if(temporary&&text)feedbackTimers.set(node,{text,timer:setTimeout(()=>{
-    feedbackTimers.delete(node);
-    if(node.textContent===text)node.textContent='';
-  },3000)});
+  node.textContent=temporary?'':text;
+  if(temporary&&text)setStatus(text);
+}
+function showFeedback(text,temporary){
+  resetFeedback();
+  status.textContent=text;
+  if(!temporary||!text)return;
+  feedbackText=text;
+  feedbackFade=setTimeout(()=>{
+    if(status.textContent===text)status.classList.add('fading');
+  },2820);
+  feedbackEnd=setTimeout(resetFeedback,3000);
 }
 function clearSettingsFeedback(){
   flushPreferences();
-  for(const [node,{timer,text}] of feedbackTimers){
-    clearTimeout(timer);
-    if(node.textContent===text)node.textContent='';
-  }
-  feedbackTimers.clear();
+  resetFeedback();
 }
 document.addEventListener('ntpure-settings-leave',clearSettingsFeedback);
 function setStatus(message, isError = false) {
-  settingsFeedback(status,message,!isError);
+  showFeedback(message,!isError);
   status.classList.toggle("error", isError);
   const general=document.getElementById("general-status");if(general){general.hidden=!isError;general.textContent=isError?message:"";}
 }

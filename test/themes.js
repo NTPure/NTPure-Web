@@ -11,31 +11,42 @@
  function renderChoices(){const box=$('theme-choices');box.replaceChildren();$('theme-selected-label').textContent=select.selectedOptions[0]?.textContent||'Choose a saved theme';for(const option of select.options){const button=document.createElement('button');button.type='button';button.className='grid-choice-button';button.textContent=option.textContent;button.setAttribute('aria-pressed',String(option.value===select.value));button.onclick=()=>{select.value=option.value;select.dispatchEvent(new Event('change',{bubbles:true}));box.closest('details').open=false;};box.append(button);}}
  function message(t,error=false){settingsFeedback(status,t,!error);}
  function confirmDelete(title){
-   const box=$('theme-confirm'), cancel=$('theme-cancel'), controls=$('theme-name').parentElement;
-   const panel=controls.closest('details');
+   const panel=$('theme-delete').closest('details');
    if(!panel.open||$('page-general').hidden||window.frameElement?.closest('[inert]'))return false;
+   // Cover the whole Settings sheet, including its header outside the iframe.
+   const host=window.frameElement?.ownerDocument||document;
+   const box=host.importNode($('theme-prompt').content.firstElementChild,true);
+   box.querySelector('bdi').textContent=title;
+   host.body.append(box);
    return new Promise(resolve=>{
-     const controller=new AbortController(), options={signal:controller.signal};
-     const actions=$('theme-delete').parentElement;
-     const finish=(accepted,focus=true)=>{
-       controller.abort();box.hidden=true;actions.hidden=false;
-       if(focus)$('theme-delete').focus({preventScroll:true});
-       resolve(accepted);
+     const dismiss=()=>box.close();
+     const toggle=()=>{if(!panel.open)dismiss();};
+     box.addEventListener('close',()=>{
+       document.removeEventListener('ntpure-settings-leave',dismiss);
+       panel.removeEventListener('toggle',toggle);
+       window.removeEventListener('pagehide',dismiss);
+       host.defaultView.removeEventListener('keydown',modalKeys,true);
+       box.remove();
+       if(panel.open&&!$('page-general').hidden&&!window.frameElement?.closest('[inert]'))
+         $('theme-delete').focus({preventScroll:true});
+       resolve(box.returnValue==='delete');
+     },{once:true});
+     box.querySelector('#theme-cancel').onclick=dismiss;
+     box.querySelector('#theme-accept').onclick=()=>box.close('delete');
+     box.onclick=e=>{
+       if(e.target!==box)return;
+       const r=box.getBoundingClientRect();
+       if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dismiss();
      };
-     const dismiss=()=>finish(false,false);
-     message('');
-     $('theme-question').textContent='Delete saved theme “'+title+'”?';
-     actions.hidden=true;box.hidden=false;
-     cancel.addEventListener('click',()=>finish(false),options);
-     $('theme-accept').addEventListener('click',()=>finish(true),options);
-     document.addEventListener('ntpure-settings-leave',dismiss,options);
-     panel.addEventListener('toggle',()=>{if(!panel.open)dismiss();},options);
-     document.addEventListener('pointerdown',e=>{if(!box.contains(e.target))dismiss();},options);
-     document.addEventListener('focusin',e=>{if(!box.contains(e.target))dismiss();},options);
-     document.addEventListener('keydown',e=>{
-       if(e.key==='Escape'){e.preventDefault();finish(false);}
-     },{...options,capture:true});
-     cancel.focus();
+     // Let the modal handle Escape and Tab before the sheet's capture handler.
+     const modalKeys=e=>{
+       if(box.open&&(e.key==='Escape'||e.key==='Tab'))e.stopPropagation();
+     };
+     host.defaultView.addEventListener('keydown',modalKeys,true);
+     document.addEventListener('ntpure-settings-leave',dismiss);
+     panel.addEventListener('toggle',toggle);
+     window.addEventListener('pagehide',dismiss);
+     box.showModal();
    });
  }
  function action(id,fn){$(id).onclick=async()=>{if(busy||backupBusy||!db||!flushPreferences())return;busy=true;try{await fn();}catch(e){message(e.message||'Unable to save theme.',true);}finally{busy=false;}};}

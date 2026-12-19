@@ -38,17 +38,16 @@ document.addEventListener('DOMContentLoaded', () => {
 // General first, Shortcuts second, and Recall only when the extension is present.
 document.addEventListener('DOMContentLoaded', () => {
   const nav=document.querySelector('.settings-tabs'), area=document.querySelector('.settings-pages');
-  const all=[...nav.querySelectorAll('[role=tab]')],dots=[...document.querySelectorAll('.page-dots i')];
+  const all=[...nav.querySelectorAll('[role=tab]')];
   const available=()=>all.filter(tab=>!tab.hidden);
   let active=all[0],start=null;
   function show(tab,animate=true) {
     const tabs=available();if(!tabs.includes(tab))tab=tabs[0];if(!tab)return;
     if(tab!==active)document.dispatchEvent(new Event('ntpure-settings-leave'));
     const previous=all.indexOf(active),index=tabs.indexOf(tab);active=tab;
-    all.forEach((t,i)=>{
+    all.forEach(t=>{
       const selected=t===tab;t.setAttribute('aria-selected',String(selected));t.tabIndex=selected?0:-1;
       const panel=document.getElementById(t.getAttribute('aria-controls'));panel.hidden=!selected;
-      if(dots[i]){dots[i].hidden=t.hidden;dots[i].classList.toggle('active',selected);}
     });
     nav.style.setProperty('--tab-count',String(tabs.length));nav.style.setProperty('--tab-index',String(index));
     const panel=document.getElementById(tab.getAttribute('aria-controls'));
