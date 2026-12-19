@@ -34,8 +34,27 @@ function savePreference(key,value,continuous=false){
 }
 window.addEventListener("pagehide",flushPreferences);
 document.addEventListener("visibilitychange",()=>{if(document.hidden)flushPreferences();});
+const feedbackTimers=new Map();
+function settingsFeedback(node,text,temporary=true){
+  clearTimeout(feedbackTimers.get(node)?.timer);
+  feedbackTimers.delete(node);
+  node.textContent=text;
+  if(temporary&&text)feedbackTimers.set(node,{text,timer:setTimeout(()=>{
+    feedbackTimers.delete(node);
+    if(node.textContent===text)node.textContent='';
+  },3000)});
+}
+function clearSettingsFeedback(){
+  flushPreferences();
+  for(const [node,{timer,text}] of feedbackTimers){
+    clearTimeout(timer);
+    if(node.textContent===text)node.textContent='';
+  }
+  feedbackTimers.clear();
+}
+document.addEventListener('ntpure-settings-leave',clearSettingsFeedback);
 function setStatus(message, isError = false) {
-  status.textContent = message;
+  settingsFeedback(status,message,!isError);
   status.classList.toggle("error", isError);
   const general=document.getElementById("general-status");if(general){general.hidden=!isError;general.textContent=isError?message:"";}
 }
@@ -208,7 +227,7 @@ backupInput.addEventListener("change", async () => {
 document.getElementById('edit-shortcuts').addEventListener('click', () => {
   if (window.parent !== window) {
     window.parent.postMessage({type:'ntpam-edit-shortcuts'}, location.origin);
-    setStatus('Hold & drag to rearrange. Tap Done when finished.');
+    clearSettingsFeedback();
   } else {
     setStatus('Open Settings from the New Tab Page to organise shortcuts.', true);
   }

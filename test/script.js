@@ -528,18 +528,30 @@ function tileBrand(host) {
   if (matches('mobilism.org')) return {bg:'#000000', full:true};
   return null;
 }
-function analyseTileImage(image) {
+function analyseTileImage(image,glassUpload=false) {
   const c=document.createElement('canvas'); c.width=c.height=48;
   const ctx=c.getContext('2d',{willReadFrequently:true});
   let d;try{ctx.drawImage(image,0,0,48,48);d=ctx.getImageData(0,0,48,48).data;}finally{c.width=c.height=0;}
+  let left=48,top=48,right=-1,bottom=-1;
   let opaque=0, light=0, dark=0; const edges=new Map(), colors=new Map();
   for(let y=0;y<48;y++)for(let x=0;x<48;x++){
     const i=(y*48+x)*4;if(d[i+3]<240)continue;opaque++;
+    if(glassUpload){
+      left=Math.min(left,x);right=Math.max(right,x);
+      top=Math.min(top,y);bottom=Math.max(bottom,y);
+    }
     const lum=.2126*d[i]+.7152*d[i+1]+.0722*d[i+2];
     if(lum>185)light++; if(lum<75)dark++;
     const k=[d[i],d[i+1],d[i+2]].map(v=>Math.min(255,Math.round(v/8)*8)).join(',');
     colors.set(k,(colors.get(k)||0)+1);
     if(x<4||x>43||y<4||y>43)edges.set(k,(edges.get(k)||0)+1);
+  }
+  // Saved uploads are square. Only fill the lens for solid rectangles
+  // spanning one axis. Keep the existing inset for transparent artwork.
+  if(glassUpload&&opaque){
+    const w=right-left+1,h=bottom-top+1;
+    if(Math.max(w,h)===48&&opaque===w*h&&Math.abs(left+right-47)<=1&&Math.abs(top+bottom-47)<=1)
+      return {glassZoom:48/Math.min(w,h)};
   }
   const most=map=>{let best;for(const pair of map)if(!best||pair[1]>best[1])best=pair;return best;};
   const edge=most(edges),dominant=most(colors);
@@ -654,9 +666,23 @@ function makeIcon(site) {
   if(preferences.iconStyle==="adaptive") adaptTile(icon,img,site);
   if(preferences.iconStyle==='glass'){
     const brand=tileBrand(host);if(brand)icon.style.setProperty('--glass-bg',brand.bg);
-    const loaded=()=>{if(brand)return;const key=img.currentSrc||img.src;if(!key)return;
-      let job=tileAnalysisCache.get(key);if(!job){try{job=Promise.resolve(analyseTileImage(img));rememberTileAnalysis(key,job);}catch{return;}}
-      job.then(result=>{if((img.currentSrc||img.src)===key)icon.style.setProperty('--glass-bg',result.bg);});};
+    const loaded=()=>{
+      const upload=!!site.iconData,src=img.currentSrc||img.src;
+      if(!src||(brand&&!upload))return;
+      const key=upload?'glass:'+src:src;
+      let job=tileAnalysisCache.get(key);
+      if(!job){
+        try{job=Promise.resolve(analyseTileImage(img,upload));rememberTileAnalysis(key,job);}
+        catch{return;}
+      }
+      job.then(result=>{
+        if((img.currentSrc||img.src)!==src)return;
+        if(result.glassZoom){
+          img.style.width=img.style.height='100%';
+          if(result.glassZoom>1)img.style.transform='scale('+result.glassZoom+')';
+        }else if(!brand)icon.style.setProperty('--glass-bg',result.bg);
+      });
+    };
     img.addEventListener('load',loaded);if(img.complete&&img.naturalWidth)loaded();
   }
   return icon;

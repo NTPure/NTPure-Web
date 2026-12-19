@@ -43,6 +43,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let active=all[0],start=null;
   function show(tab,animate=true) {
     const tabs=available();if(!tabs.includes(tab))tab=tabs[0];if(!tab)return;
+    if(tab!==active)document.dispatchEvent(new Event('ntpure-settings-leave'));
     const previous=all.indexOf(active),index=tabs.indexOf(tab);active=tab;
     all.forEach((t,i)=>{
       const selected=t===tab;t.setAttribute('aria-selected',String(selected));t.tabIndex=selected?0:-1;
