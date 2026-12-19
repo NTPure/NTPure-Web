@@ -23,7 +23,7 @@ document.addEventListener('DOMContentLoaded', () => {
       select.value = button.dataset.value;
       select.dispatchEvent(new Event('change', {bubbles:true}));
       sync();
-      details.open = false;
+      details.open = button.dataset.value === 'glass' && details.contains(document.getElementById('glass-controls'));
     }));
     select.addEventListener('change', sync);
     details.addEventListener('toggle', sync);

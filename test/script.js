@@ -58,7 +58,8 @@ const iconSource = document.getElementById("icon-source");
 const iconUpload = document.getElementById("icon-upload");
 
 const changeIcon=document.getElementById("change-icon");
-changeIcon.addEventListener("click",()=>{iconUpload.value="";iconUpload.click();});
+const previewLabel=document.getElementById("preview-label") || document.querySelector(".icon-preview-row span");
+changeIcon?.addEventListener("click",()=>{iconUpload.value="";iconUpload.click();});
 const iconPreview = document.getElementById("icon-preview");
 let uploadedIcon = "", iconUploadRevision=0;
 const providerChoices = ["kiwi","google","website"];
@@ -76,9 +77,9 @@ function updateIconEditor() {
   const source=iconSource.value;
   iconTokens.delete(iconPreview);iconPreview.onload=null;
   const hasImage=source==="upload"&&!!uploadedIcon;
-  document.getElementById("icon-upload-wrap").hidden=source!=="upload"||hasImage;
-  changeIcon.hidden=!hasImage;
-  document.getElementById("preview-label").hidden=hasImage;
+  document.getElementById("icon-upload-wrap").hidden=source!=="upload"||Boolean(hasImage&&changeIcon);
+  if(changeIcon)changeIcon.hidden=!hasImage;
+  if(previewLabel)previewLabel.hidden=hasImage;
   const uploadOption=iconSourceMenu.querySelector('[data-source="upload"]');
   const label=uploadedIcon?"Custom image":"Upload image";
   if(uploadOption.textContent!==label){uploadOption.textContent=label;syncIconSourcePicker();}
@@ -199,6 +200,7 @@ function setEditMode(enabled) {
   } catch { /* Keep the current UI usable if history changes are blocked. */ }
   document.body.classList.toggle('shortcut-edit-mode', editMode);
   const bar = document.getElementById('edit-mode-bar');
+  if(editMode)bar.querySelector('span').textContent='Hold & drag to rearrange';
   bar.hidden = !editMode;
   render();
   if(editMode) { positionEditModeBar(); requestAnimationFrame(positionEditModeBar); }
