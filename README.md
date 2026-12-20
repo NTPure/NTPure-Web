@@ -1,6 +1,6 @@
 # <img src="https://raw.githubusercontent.com/NTPure/NTPure/main/images/ntpure-logo.png" alt="" width="36" height="36"> NTPure
 
-**P.A.L.M. — Practical · Accessible · Lightweight · Minimalist**
+**P.A.L.M. — Practical · Adaptable · Lightweight · Minimalist**
 
 *Designed to fit in the palm of your hand.*
 
@@ -10,18 +10,27 @@ No extra search bar or unnecessary widgets. Just your shortcuts and the features
 
 **[Open NTPure.app](https://ntpure.app/)** — the official home of NTPure.
 
-Extension 3.5.1 offers two new tab choices, **NTPure.app** (the default) and **Custom URL** (an HTTP or HTTPS address).
+Extension 3.5.2 offers two new tab choices, **NTPure.app** (the default) and **Custom URL** (an HTTP or HTTPS address).
 
 > [!WARNING]
-> **Using the old Slim5hady68 address? Back up before updating to 3.5.1.**
+> **Using the old Slim5hady68 address? Back up before updating.**
 >
 > If the old page is still open, **keep that tab open and don’t refresh it**. On that page, go to **Settings → Shortcuts → Backup & restore** and export a backup now.
 >
 > A valid **Custom URL** stays as you set it. If you entered the old address manually, back up before changing it yourself.
 >
-> Version 3.5.1 switches the old built-in address to NTPure.app automatically. Your shortcuts, folders, wallpaper, themes and preferences stay with the old site. You’ll need a backup to bring them across.
+> Since 3.5.1, updating switches the old built-in address to NTPure.app automatically. Your shortcuts, folders, wallpaper, themes and preferences stay with the old site. You’ll need a backup to bring them across.
 >
 > If the old site shows a 404, use an existing backup if you have one. Otherwise, keep the old site’s browser data in case access is restored.
+
+## What’s new in 3.5.2
+
+- New tabs wait half a second before showing the loading fallback, reducing flashes on fast connections.
+- Improved handling of cached website files and more consistent Settings menus in Incognito.
+- Full Tiles and Smoked Crystal centre and crop solid rectangular uploads to fill the icon. Transparent logos keep their own sizing. Full Tiles also removes excess transparent margins.
+- Save confirmations use the space above the version number and clear after three seconds. The General and Shortcuts tabs still support swiping.
+- A compact confirmation shows the saved theme’s name before deletion. Choose Cancel to keep it.
+- Improved long-press editing on touch-enabled tablets to prevent unintended input focus when releasing a shortcut.
 
 ## Make it yours
 
@@ -32,7 +41,7 @@ Extension 3.5.1 offers two new tab choices, **NTPure.app** (the default) and **C
 
 ## Screenshots
 
-These screenshots show the previous release.
+These screenshots show an earlier version.
 
 <p align="center">
   <a href="https://raw.githubusercontent.com/NTPure/NTPure/main/images/readme-331-recall.webp"><img src="https://raw.githubusercontent.com/NTPure/NTPure/main/images/readme-331-recall.webp" alt="Recall with the page actions menu open" width="48%"></a>
@@ -88,7 +97,7 @@ For browsers without a suitable new tab URL setting, or to use Recall:
 
 Standard Chrome may restrict direct CRX installation. Most website updates do not require an extension update.
 
-### Updating to 3.5.1
+### Updating to 3.5.2
 
 New installations and anyone using the former built-in address open [NTPure.app](https://ntpure.app/). Existing NTPure.app settings and valid custom URLs stay in place.
 
@@ -143,12 +152,13 @@ See [Branding Guidelines](BRANDING.md) for use of the NTPure name, logos and vis
 
 ## Credits
 
+- **Astra** – AI-assisted development & testing.
+
 - **d3ward** – Kiwi icon retrieval inspiration.
 - **Hooolm & DrumDestroyer** – Smoked Crystal icon concept inspiration.
 
 *Minimalist by design. Personalised by you.*
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/NTPure/NTPure/main/images/jt26ai-logo.png" alt="JT26~ai" width="80">
+  <img src="https://raw.githubusercontent.com/NTPure/NTPure/main/images/jt26ai-logo.png" alt="JT26~" width="80">
 </p>
-

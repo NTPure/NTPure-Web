@@ -56,6 +56,7 @@
   function closeSettings() {
     cancelPending();
     if(!open)return;
+    settingsDocument()?.dispatchEvent(new Event('ntpure-settings-leave'));
     open=false;panel.classList.remove('is-open');backdrop.hidden=true;panel.inert=true;
     panel.setAttribute('aria-hidden','true');trigger.setAttribute('aria-expanded','false');
     window.NTPureLayers?.leave(panel);

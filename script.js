@@ -58,7 +58,8 @@ const iconSource = document.getElementById("icon-source");
 const iconUpload = document.getElementById("icon-upload");
 
 const changeIcon=document.getElementById("change-icon");
-changeIcon.addEventListener("click",()=>{iconUpload.value="";iconUpload.click();});
+const previewLabel=document.getElementById("preview-label") || document.querySelector(".icon-preview-row span");
+changeIcon?.addEventListener("click",()=>{iconUpload.value="";iconUpload.click();});
 const iconPreview = document.getElementById("icon-preview");
 let uploadedIcon = "", iconUploadRevision=0;
 const providerChoices = ["kiwi","google","website"];
@@ -76,9 +77,9 @@ function updateIconEditor() {
   const source=iconSource.value;
   iconTokens.delete(iconPreview);iconPreview.onload=null;
   const hasImage=source==="upload"&&!!uploadedIcon;
-  document.getElementById("icon-upload-wrap").hidden=source!=="upload"||hasImage;
-  changeIcon.hidden=!hasImage;
-  document.getElementById("preview-label").hidden=hasImage;
+  document.getElementById("icon-upload-wrap").hidden=source!=="upload"||Boolean(hasImage&&changeIcon);
+  if(changeIcon)changeIcon.hidden=!hasImage;
+  if(previewLabel)previewLabel.hidden=hasImage;
   const uploadOption=iconSourceMenu.querySelector('[data-source="upload"]');
   const label=uploadedIcon?"Custom image":"Upload image";
   if(uploadOption.textContent!==label){uploadOption.textContent=label;syncIconSourcePicker();}
@@ -199,6 +200,7 @@ function setEditMode(enabled) {
   } catch { /* Keep the current UI usable if history changes are blocked. */ }
   document.body.classList.toggle('shortcut-edit-mode', editMode);
   const bar = document.getElementById('edit-mode-bar');
+  if(editMode)bar.querySelector('span').textContent='Hold & drag to rearrange';
   bar.hidden = !editMode;
   render();
   if(editMode) { positionEditModeBar(); requestAnimationFrame(positionEditModeBar); }
@@ -545,6 +547,63 @@ function analyseTileImage(image) {
   if(opaque>1200&&dominant&&dominant[1]>opaque*.55&&dominant[0].split(',').map(Number).some((v,i,a)=>Math.max(...a)-Math.min(...a)>65))return {bg:'rgb('+dominant[0]+')',full:true};
   return {bg:light>dark*2?'#25262b':'#ffffff',full:opaque>2150};
 }
+// Uploads are centred on a transparent square when saved. Fit the visible
+// artwork without stretching it or discarding the ends of rectangular logos.
+function analyseUpload(image){
+  const n=96,canvas=document.createElement('canvas');
+  canvas.width=canvas.height=n;
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});
+  const scale=n/Math.max(image.naturalWidth,image.naturalHeight);
+  const w=image.naturalWidth*scale,h=image.naturalHeight*scale;
+  let pixels;
+  try{
+    ctx.drawImage(image,(n-w)/2,(n-h)/2,w,h);
+    pixels=ctx.getImageData(0,0,n,n).data;
+  }finally{canvas.width=canvas.height=0;}
+  let left=n,top=n,right=-1,bottom=-1,opaque=0,light=0,visible=0;
+  for(let i=0;i<pixels.length;i+=4){
+    if(pixels[i+3]<8)continue;
+    const x=(i/4)%n,y=Math.floor(i/(4*n));
+    left=Math.min(left,x);right=Math.max(right,x);
+    top=Math.min(top,y);bottom=Math.max(bottom,y);
+    visible++;if(pixels[i+3]>=240)opaque++;
+    if(.2126*pixels[i]+.7152*pixels[i+1]+.0722*pixels[i+2]>160)light++;
+  }
+  const width=right-left+1,height=bottom-top+1,span=Math.max(width,height);
+  if(span<=0)return {full:true,bg:'#ffffff'};
+  const result={full:true,bg:light>visible/2?'#25262b':'#ffffff'};
+  // Photos are stored as centred rectangles on a transparent square.
+  // Ignore a partially transparent outer pixel left by canvas resampling.
+  const shortSide=Math.min(width,height);
+  if(span===n&&shortSide>1&&visible===width*height&&opaque>=span*(shortSide-2)
+     &&Math.abs(left+right+1-n)<=1&&Math.abs(top+bottom+1-n)<=1){
+    result.zoom=n/Math.max(1,Math.floor(opaque/span));
+  }
+  if(span<n)result.fit={size:100*n/span,x:50-50*(left+right+1)/span,y:50-50*(top+bottom+1)/span};
+  // Extend a consistent panel colour into the gaps. Keep contrast for
+  // transparent lettering and single-colour marks.
+  if(opaque<width*height*.85||Math.min(width,height)<6)return result;
+  const inset=Math.max(1,Math.floor(Math.min(width,height)*.04));
+  const sample=4*((top+inset)*n+Math.floor((left+right)/2));
+  if(pixels[sample+3]<240)return result;
+  const [r,g,b]=pixels.subarray(sample,sample+3);
+  let edge=0,matching=0,contrast=0;
+  for(let y=top;y<=bottom;y++)for(let x=left;x<=right;x++){
+    const i=4*(y*n+x);
+    if(pixels[i+3]<240)continue;
+    const delta=Math.max(Math.abs(pixels[i]-r),Math.abs(pixels[i+1]-g),Math.abs(pixels[i+2]-b));
+    if(delta>48)contrast++;
+    if(Math.min(x-left,right-x,y-top,bottom-y)<=inset){
+      edge++;if(delta<24)matching++;
+    }
+  }
+  if(matching>edge*.75&&contrast>opaque*.01)result.bg='rgb('+[r,g,b].join(',')+')';
+  return result;
+}
+function fillUpload(img,zoom){
+  img.style.width=img.style.height='100%';
+  if(zoom>1)img.style.transform='scale('+zoom+')';
+}
 function adaptTile(tile,img,site){
   tile.classList.add('adaptive-tile');
   const brand=site.iconData||site.iconUrl?null:tileBrand(new URL(site.url).hostname);
@@ -554,16 +613,25 @@ function adaptTile(tile,img,site){
     const rgb=bg.startsWith('#') ? (bg.length===7 ? bg.slice(1).match(/../g).map(v=>parseInt(v,16)) : []) : (bg.match(/\d+/g)||[]).map(Number);
     tile.classList.toggle('dark-tile',rgb.length===3 && Math.max(...rgb)<=40);
     img.classList.toggle('tile-inset',!result.full);
+    if(result.zoom)fillUpload(img,result.zoom);
+    else if(result.fit){
+      img.classList.add('adaptive-cropped');
+      img.style.width=img.style.height=result.fit.size+'%';
+      img.style.left=result.fit.x+'%';
+      img.style.top=result.fit.y+'%';
+    }
   }
   const fallback=brand||{bg:'#ffffff',full:true};
   apply(fallback);
   function loaded(){
     if(brand)return;
-    const key=img.currentSrc||img.src;
-    if(!key)return;
-    if(!tileAnalysisCache.has(key)){
-      const job=new Promise(resolve=>{
-        if(site.iconData){try{resolve(analyseTileImage(img));}catch{resolve(fallback);}return;}
+    const src=img.currentSrc||img.src;
+    if(!src)return;
+    const key=site.iconData?'upload:'+src:src;
+    let job=tileAnalysisCache.get(key);
+    if(!job){
+      job=new Promise(resolve=>{
+        if(site.iconData){try{resolve(analyseUpload(img));}catch{resolve(fallback);}return;}
         const probe=new Image();probe.crossOrigin='anonymous';
         let done=false;const finish=result=>{if(done)return;done=true;clearTimeout(timer);probe.onload=probe.onerror=null;probe.removeAttribute('src');resolve(result);};
         const timer=setTimeout(()=>finish(fallback),2500);
@@ -572,7 +640,7 @@ function adaptTile(tile,img,site){
       });
       rememberTileAnalysis(key,job);
     }
-    tileAnalysisCache.get(key).then(result=>{if((img.currentSrc||img.src)===key)apply(result);});
+    job.then(result=>{if((img.currentSrc||img.src)===src)apply(result);});
   }
   img.addEventListener('load',loaded);if(img.complete&&img.naturalWidth)loaded();
 }
@@ -598,9 +666,25 @@ function makeIcon(site) {
   if(preferences.iconStyle==="adaptive") adaptTile(icon,img,site);
   if(preferences.iconStyle==='glass'){
     const brand=tileBrand(host);if(brand)icon.style.setProperty('--glass-bg',brand.bg);
-    const loaded=()=>{if(brand)return;const key=img.currentSrc||img.src;if(!key)return;
-      let job=tileAnalysisCache.get(key);if(!job){try{job=Promise.resolve(analyseTileImage(img));rememberTileAnalysis(key,job);}catch{return;}}
-      job.then(result=>{if((img.currentSrc||img.src)===key)icon.style.setProperty('--glass-bg',result.bg);});};
+    const loaded=()=>{
+      const upload=!!site.iconData,src=img.currentSrc||img.src;
+      if(!src||(brand&&!upload))return;
+      const key=upload?'upload:'+src:src;
+      let job=tileAnalysisCache.get(key);
+      if(!job){
+        try{job=Promise.resolve(upload?analyseUpload(img):analyseTileImage(img));rememberTileAnalysis(key,job);}
+        catch{return;}
+      }
+      job.then(result=>{
+        if((img.currentSrc||img.src)!==src)return;
+        if(result.zoom)fillUpload(img,result.zoom);
+        else if(!brand){
+          // Keep the original glass palette for transparent logos.
+          if(upload&&!result.glassBg)result.glassBg=analyseTileImage(img).bg;
+          icon.style.setProperty('--glass-bg',result.glassBg||result.bg);
+        }
+      });
+    };
     img.addEventListener('load',loaded);if(img.complete&&img.naturalWidth)loaded();
   }
   return icon;
@@ -760,6 +844,12 @@ document.addEventListener('pointerup',e=>finishDrag(e),true);
 for(const type of ['pointercancel','lostpointercapture'])document.addEventListener(type,e=>finishDrag(e,true),true);
 window.addEventListener('blur',()=>finishDrag(null,true));
 window.addEventListener('pagehide',()=>finishDrag(null,true));
+// A held touch can generate compatibility mouse events over the newly
+// opened editor. Suppress their default focus as well as the consumed click.
+// A new pointerdown clears consumeTap, leaving the next deliberate tap alone.
+document.addEventListener('mousedown',e=>{
+ if(consumeTap&&e.sourceCapabilities?.firesTouchEvents!==false)e.preventDefault();
+},true);
 document.addEventListener('click',e=>{
  if(consumeTap&&e.detail){e.preventDefault();e.stopImmediatePropagation();consumeTap=false;}
 },true);
