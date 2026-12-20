@@ -1,17 +1,5 @@
 'use strict';
 document.addEventListener('DOMContentLoaded', () => {
-  if (!document.body.classList.contains('panel-mode')) return;
-  const report = () => {
-    const height = Math.ceil(document.body.offsetHeight + 6);
-    window.parent.postMessage({type:'ntpam-settings-height',height}, location.origin);
-  };
-  if ('ResizeObserver' in window) new ResizeObserver(report).observe(document.body);
-  window.addEventListener('load', report);
-  document.getElementById('grid-layout-details')?.addEventListener('toggle', report);
-  report();
-});
-
-document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('.icon-choice-details[data-select]').forEach(details => {
     const select = document.getElementById(details.dataset.select);
     const buttons = [...details.querySelectorAll('[data-value]')];
@@ -52,7 +40,7 @@ document.addEventListener('DOMContentLoaded', () => {
     nav.style.setProperty('--tab-count',String(tabs.length));nav.style.setProperty('--tab-index',String(index));
     const panel=document.getElementById(tab.getAttribute('aria-controls'));
     if(animate&&document.documentElement.dataset.ntpureReduceEffects!=='true'&&!matchMedia('(prefers-reduced-motion: reduce)').matches)panel.animate?.([{opacity:.35,transform:`translateX(${all.indexOf(tab)>previous?22:-22}px)`},{opacity:1,transform:'translateX(0)'}],{duration:180,easing:'ease-out'});
-    if(animate)window.scrollTo(0,0);
+    if(animate){area.scrollTop=0;window.scrollTo(0,0);}
   }
   all.forEach(tab=>{
     tab.addEventListener('click',()=>show(tab));

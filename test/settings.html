@@ -56,7 +56,12 @@ button:focus-visible,select:focus-visible,summary:focus-visible{outline:2px soli
 footer{padding:8px 0 2px;text-align:center;color:#7d8c96;font-size:12px}
 [hidden]{display:none!important}
 /* Slide-up view: compact but uses exactly the same controls and arrow geometry. */
-body.panel-mode{max-width:540px;padding:4px 15px 7px}
+body.panel-mode{max-width:540px;padding:4px 15px 7px;box-sizing:border-box;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+.panel-mode>.settings-pages{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.panel-mode>:is(.settings-tabs,#status,footer){flex:none}
+.panel-mode #page-recall,.panel-mode #recall-frame-slot{height:100%}
+.panel-mode #recall-frame-slot iframe{height:100%!important;max-height:100%!important}
+@media(max-height:240px){body.panel-mode{display:block;overflow-y:auto}.panel-mode #page-recall{height:75dvh}}
 body.panel-mode header{display:none}
 body.panel-mode section{padding:8px 0}
 body.panel-mode h2{margin:0 0 6px}
@@ -151,7 +156,7 @@ html[data-ntpure-menu-theme=light] #page-shortcuts .ntpure-glass-choice:has(#gla
  background:var(--menu-selected);
  border-color:var(--menu-accent);
 }
-</style><link rel="stylesheet" href="menu-appearance.css?v=353-4"><link rel="stylesheet" href="menu-components.css?v=352-5"><script src="menu-appearance.js?v=353-4" defer></script><script>if(new URLSearchParams(location.search).has("panel"))document.addEventListener("DOMContentLoaded",()=>document.body.classList.add("panel-mode"));</script><script src="groups.js?v=352-1" defer></script><script src="preferences.js?v=352-1" defer></script><script src="storage-commit.js?v=352-1" defer></script><script src="popup.js?v=353-4" defer></script><script src="settings-ui.js?v=353-4" defer></script><script src="wallpaper.js?v=352-3" defer></script><script src="themes.js?v=352-5" defer></script><style id="ntpure-preview-layout">
+</style><link rel="stylesheet" href="menu-appearance.css?v=353-4"><link rel="stylesheet" href="menu-components.css?v=352-5"><script src="menu-appearance.js?v=353-4" defer></script><script>if(new URLSearchParams(location.search).has("panel"))document.addEventListener("DOMContentLoaded",()=>document.body.classList.add("panel-mode"));</script><script src="groups.js?v=352-1" defer></script><script src="preferences.js?v=352-1" defer></script><script src="storage-commit.js?v=352-1" defer></script><script src="popup.js?v=353-4" defer></script><script src="settings-ui.js?v=353-5" defer></script><script src="wallpaper.js?v=352-3" defer></script><script src="themes.js?v=352-5" defer></script><style id="ntpure-preview-layout">
 #page-general>section.wallpaper-options,#page-general>section.clock-section,#page-general>section#control-colours,#page-shortcuts>section.backup,.ntpure-display-card{
  border:1px solid #34558c!important;border-radius:10px;background:#101827;padding:10px 12px!important;margin:0 0 9px;
 }
