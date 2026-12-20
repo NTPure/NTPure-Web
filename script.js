@@ -245,7 +245,10 @@ function saveSites() {
   const serialized = JSON.stringify(allSites);
   const current=localStorage.getItem(STORAGE_KEY);
   if(current!==lastSitesRaw&&current!==serialized)throw Error("Shortcuts changed in another tab. Reopen the editor.");
-  if(current!==serialized)ntpWriteWithCacheRetry(localStorage,STORAGE_KEY,serialized);
+  if(current!==serialized){
+    ntpWriteWithCacheRetry(localStorage,STORAGE_KEY,serialized);
+    document.dispatchEvent(new Event('ntpure-shortcuts-saved'));
+  }
   lastSitesRaw=serialized;
 }
 
