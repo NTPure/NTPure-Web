@@ -4,40 +4,43 @@
 
 *Designed to fit in the palm of your hand.*
 
-NTPure is a customisable new tab page for people who prefer a clean, uncomplicated browsing experience. Designed for phones first, it also adapts to tablets and larger screens. Keep your favourite websites within reach, make the page your own and, with the optional NTPure-Recall, find your way back to pages you've recently visited.
+NTPure is a customisable new tab page for people who prefer a clean, uncomplicated browsing experience. Designed for phones first, it also adapts to tablets and larger screens.
+
+Keep your favourite websites within reach, make the page your own and, with the optional NTPure-Recall, find your way back to pages you've recently visited.
 
 No extra search bar or unnecessary widgets. Just your shortcuts and the features you choose.
 
-**[Open NTPure.app](https://ntpure.app/)** — the official home of NTPure.
+**[NTPure.app](https://ntpure.app/)** — the official home of NTPure.
 
-Extension 3.5.2 offers two new tab choices, **NTPure.app** (the default) and **Custom URL** (an HTTP or HTTPS address).
+Current version: **3.5.2**
 
 > [!WARNING]
 > **Using the old Slim5hady68 address? Back up before updating.**
 >
-> If the old page is still open, **keep that tab open and don’t refresh it**. On that page, go to **Settings → Shortcuts → Backup & restore** and export a backup now.
+> Since version 3.5.1, the former built-in address automatically migrates to NTPure.app. Shortcuts, wallpapers, themes and preferences remain associated with the original website address and must be transferred using a backup.
 >
-> A valid **Custom URL** stays as you set it. If you entered the old address manually, back up before changing it yourself.
+> Existing valid custom URLs are preserved.
 >
-> Since 3.5.1, updating switches the old built-in address to NTPure.app automatically. Your shortcuts, folders, wallpaper, themes and preferences stay with the old site. You’ll need a backup to bring them across.
->
-> If the old site shows a 404, use an existing backup if you have one. Otherwise, keep the old site’s browser data in case access is restored.
+> If the old page is still open, keep that tab open and don't refresh it. Export your backup from **Settings → Shortcuts → Backup & restore** before updating.
 
-## What’s new in 3.5.2
+## What's new in 3.5.2
 
-- New tabs wait half a second before showing the loading fallback, reducing flashes on fast connections.
-- Improved handling of cached website files and more consistent Settings menus in Incognito.
-- Full Tiles and Smoked Crystal centre and crop solid rectangular uploads to fill the icon. Transparent logos keep their own sizing. Full Tiles also removes excess transparent margins.
-- Save confirmations use the space above the version number and clear after three seconds. The General and Shortcuts tabs still support swiping.
-- A compact confirmation shows the saved theme’s name before deletion. Choose Cancel to keep it.
-- Improved long-press editing on touch-enabled tablets to prevent unintended input focus when releasing a shortcut.
+- Improved custom image sizing in Full Tiles and Smoked Crystal.
+- Delayed loading splash screen to reduce unnecessary flashes.
+- Improved light and dark menu consistency, including Incognito mode.
+- Clearer settings confirmations without unnecessary menu movement.
+- Removed redundant menu navigation dots.
+- Compact, themed confirmation when deleting saved themes.
+- Refined long-press shortcut editing to prevent unintended keyboard activation.
+- Improved Recall integration and cached website handling.
+- Improved phone and tablet compatibility.
 
 ## Make it yours
 
-- **Shortcuts:** Choose a grid with 4–6 columns, 1–3 rows and up to five swipeable pages, or organise your websites into labelled groups. Adjust spacing and vertical position, use folders and rearrange shortcuts by dragging them.
-- **Icons:** Choose Floating icons, Smoked Crystal or Full Tiles. Adjust their size, hide labels, choose a favicon source or upload your own artwork. Smoked Crystal features a custom rim colour and adjustable smoke intensity.
-- **Appearance:** Set a background colour or wallpaper with live zoom, positioning and dimming. Add an optional clock and date, customise the settings icon and save your favourite appearances as themes.
-- **Menus:** Choose light or dark independently of the home screen, with an option to reduce blur, glare and motion.
+- **Shortcuts:** Choose a grid with 4–6 columns, 1–3 rows and up to five swipeable pages, or organise your websites into labelled groups. Adjust spacing and vertical position, create folders and rearrange shortcuts.
+- **Icons:** Choose Floating Icons, Smoked Crystal or Full Tiles. Adjust icon sizes, hide labels, choose a favicon source or upload custom artwork. Smoked Crystal features a custom rim colour and adjustable smoke intensity.
+- **Appearance:** Set a background colour or wallpaper with zoom, positioning and dimming. Add an optional clock and date, customise the settings icon and save your favourite appearances as themes.
+- **Menus:** Choose light or dark independently of the home screen, with an option to reduce visual effects.
 
 ## Screenshots
 
@@ -67,82 +70,108 @@ These screenshots show an earlier version.
 
 Recall is an optional extension feature for finding an article you were reading, a product you were comparing or a page you closed earlier.
 
-- Remembers up to 200 recent non-home pages for 14 days, with related pages grouped by website and the most recent shown first.
-- Pin important pages indefinitely, save them as shortcuts or remove individual entries or clear unpinned pages from a website group without affecting browser history. Pins have no timed expiry and remain until unpinned, removed, excluded for privacy or Recall data is cleared.
-- Cleaner titles and descriptions help distinguish pages. Common tracking-only URL duplicates are consolidated.
-- Return to an existing matching tab or reopen a closed page.
-- Optional reading-position memory saves your place and can identify selected product colours and sizes on supported websites.
+- Remembers up to 200 recently visited pages for 14 days.
+- Groups related pages by website.
+- Pins important pages indefinitely, subject to privacy exclusions and data removal.
+- Saves pages as shortcuts.
+- Removes individual entries or groups of unpinned pages without affecting browser history.
+- Consolidates common tracking-only URL duplicates.
+- Returns to an existing matching tab or reopens a closed page.
+- Optional reading-position memory and product colour and size recognition on supported websites.
 
-Tap the **N** on NTPure.app to open Settings. Install the extension for Quick Access and Recall. Enable Recall in **Settings → General → Optional features**. Quick Access lets you choose whether the N icon opens a compact menu or Recall directly. With Recall disabled, it opens Settings.
+Enable Recall in **Settings → General → Optional features**.
 
-Reading-position memory requires additional website access. Restoration depends on browser and website support, particularly on dynamic pages. Product selections can only be restored when represented in the URL. Basic Recall works without this additional permission.
+Quick Access lets you choose whether the NTPure N opens a compact menu or Recall directly. With Recall disabled, it opens Settings.
+
+Reading-position memory requires additional website access. Restoration depends on browser and website support. Product selections can only be restored when represented in the URL. Basic Recall works without additional permission.
 
 ## Getting started
 
-**Using a custom new tab URL**
+### Using a custom new tab URL
 
-If your browser lets you choose a new tab URL, enter the following address.
+If your browser supports custom new tab addresses, enter:
 
 `https://ntpure.app/`
 
-Save and open a new tab. A homepage setting alone will not replace your new tab page.
+Save your selection and open a new tab.
 
-**Using the NTPure extension**
+### Using the NTPure extension
 
-For browsers without a suitable new tab URL setting, or to use Recall:
+- **[Chrome Web Store](https://chromewebstore.google.com/detail/ntpure/kalebconapppcieophekdlabfacbjfid)** — official installation.
+- **[Download CRX](https://ntpure.app/download)** — for compatible browsers such as BareBrowser.
+- **[GitHub releases](https://github.com/NTPure/NTPure/releases)** — source code, release notes and release packages.
 
-1. [Download the Chrome Web Store CRX](https://ntpure.app/download).
-2. Install it through a browser that supports direct CRX installation, such as BareBrowser on Android.
-3. Disable any other new tab override. In the extension menu, choose **New Tab Page URL → NTPure.app** or **Custom URL**. Save any changes and open a new tab.
+Disable any conflicting new tab extension. From the NTPure extension menu, select **NTPure.app** or **Custom URL**.
 
-Standard Chrome may restrict direct CRX installation. Most website updates do not require an extension update.
+Standard Chrome may restrict direct CRX installation.
 
-### Updating to 3.5.2
+### Updating and extension compatibility
 
-New installations and anyone using the former built-in address open [NTPure.app](https://ntpure.app/). Existing NTPure.app settings and valid custom URLs stay in place.
+The official Chrome Web Store extension and the Google-signed CRX distributed through GitHub now share the same extension identity.
 
-**Only the address changes automatically.** The browser keeps shortcuts, folders, wallpapers, saved themes and preferences separate for each website. If you have a backup from the old address, first export any current NTPure.app setup under **Settings → Shortcuts → Backup & restore**. Restoring an old backup replaces the current setup. If the old site is unavailable and you have no backup, keep its site data in case access is restored.
+The earlier independently signed GitHub extension has a different identity.
 
-Update your existing extension in place using the same edition. The direct download above and the [Chrome Web Store listing](https://chromewebstore.google.com/detail/ntpure/kalebconapppcieophekdlabfacbjfid) share an extension ID. The earlier separately signed GitHub edition has a different ID. **Recall history, pins and reading positions stay with the original installation** and cannot be transferred through a website backup. Uninstalling or downgrading may erase Recall data.
+Install updates over your existing installation using the same extension identity wherever possible. Uninstalling or switching between different identities may result in the loss of Recall data.
 
-Custom sites receive no NTPure integration. The toolbar opens Settings, Shortcuts and Recall on NTPure.app.
+Website backups can transfer shortcuts, folders, wallpapers, themes and preferences between installations. Recall data remains associated with its original extension identity in version 3.5.2.
 
-[Extension source and releases](https://github.com/NTPure/NTPure/releases)
+If the original website is unavailable, use an existing backup where possible. Otherwise, retain its browser storage in case access is restored.
 
 ## Editing and organising shortcuts
 
-Tap **+** to add a shortcut or folder. In both Standard and Grouped layouts, tap a shortcut to open it or press and hold to edit it. The editor opens while you hold. Lift your finger, then tap a text field when you want to type. For a saved custom icon, the editor shows the current image. Choose **Change image** to replace it.
+- Tap **+** to add a shortcut or folder.
+- Tap an existing shortcut to open its website.
+- Press and hold a shortcut to open its editor.
 
 ### Organise Shortcuts
 
 1. Open **Settings → Shortcuts → Organise Shortcuts**.
-2. **Hold & drag to rearrange**. Wait for the blue ring, then drag to an empty space to move a shortcut or release over another shortcut to swap them.
-3. To create a folder, pause over another shortcut until the ring turns green, then release. Open a folder and choose **Manage folder** to change its contents or dissolve it.
-4. Tap **Done** to return to normal editing.
+2. **Hold & drag to rearrange.**
+3. Drag shortcuts to rearrange them or create folders.
+4. Tap **Done** to return to normal operation.
 
-You can still tap a shortcut to visit a site while organising. Press **Back** to continue organising. Refreshing the page keeps Organise active too. A fresh tab starts in normal mode.
+Organise mode is retained when returning from a website or refreshing the page. Fresh tabs open in normal mode.
 
-### Layout and themes
-
-- Switch between Standard grid and Grouped shortcuts in **Settings → Shortcuts → Shortcut Grid Layout**. Switching layouts alone keeps your grid positions.
-- Fewer rows or pages hide extra shortcuts rather than deleting them.
-- Use **Settings → General → Themes** to save and switch between appearances. These are separate from your full configuration backups.
+Switching between Standard and Grouped layouts preserves your original grid positions. Reducing rows or pages hides additional shortcuts rather than deleting them.
 
 ## Backup and privacy
 
-Export a JSON backup from **Settings → Shortcuts** to keep your shortcuts, folders, layouts, images, preferences and saved themes safe. Restoring replaces your current configuration, so keep a backup before clearing site data or changing browsers. Backups are limited to 64 MiB. The image limits are 50 megapixels for wallpaper and 16 megapixels for shortcut uploads before resizing.
+Export a JSON backup from **Settings → Shortcuts → Backup & restore** to keep your shortcuts, folders, layouts, wallpapers, icons, preferences and saved themes safe.
 
-Your settings and Recall data are stored locally, not uploaded to GitHub. Recall is off by default. For privacy, Recall is unavailable in Incognito tabs. Pages visited in Incognito are never recorded or saved to Recall. Recall also skips common sensitive URLs, including login, payment and account verification pages, even when identified by common hash-based routes. No filter can identify every private page. Turning off Recall clears its saved data. Recall history and reading positions are not included in website backups.
+Restoring a backup replaces your current website configuration.
 
-Favicons may be requested from Kiwi, Google or the shortcut website. See the [privacy policy](PRIVACY.md) for permission and data-handling details.
+- Backups are limited to 64 MiB.
+- Wallpaper images are limited to 50 megapixels and shortcut uploads to 16 megapixels before resizing.
+- Settings and Recall data are stored locally.
+- Recall is disabled by default.
+- Recall is unavailable in Incognito tabs.
+- Pages visited in Incognito are never recorded or saved to Recall.
+- Common sensitive URLs, including login, payment and account verification pages, are excluded from Recall. No filter can identify every sensitive page.
+- Turning off Recall clears its saved data.
+- Recall history and reading positions are not included in website backups.
+
+Favicons may be requested from Kiwi, Google or the shortcut website.
+
+See the [privacy policy](PRIVACY.md) for further details.
 
 ## Lightweight by design
 
-NTPure is event-driven, with no continuous background polling. Settings load on demand, and Recall avoids redundant updates from unrelated tab closures. Recall stores reading positions and product details separately for each page to reduce unnecessary writes. Memory usage varies by browser, device and configuration.
+NTPure is event-driven, with no continuous background polling. Settings load on demand, and Recall avoids redundant updates from unrelated tab closures.
+
+Reading positions and product details are stored separately for each page, reducing unnecessary storage writes.
+
+**Average observed memory footprint: approximately 35 MB.**
+
+Version 3.5.2 · Google Pixel 7 Pro · BareBrowser
+
+Actual memory usage varies by browser, device and configuration.
 
 ## Project and distribution
 
-[NTPure.app](https://ntpure.app/) is live. GitHub hosts the source code, release notes and issue tracker. The NTPure extension is now published on the [Chrome Web Store](https://chromewebstore.google.com/detail/ntpure/kalebconapppcieophekdlabfacbjfid).
+- [Official website](https://ntpure.app/)
+- [Chrome Web Store](https://chromewebstore.google.com/detail/ntpure/kalebconapppcieophekdlabfacbjfid)
+- [Extension source code](https://github.com/NTPure/NTPure)
+- [Web source code](https://github.com/NTPure/NTPure-Web)
 
 ## Licence
 
@@ -152,12 +181,15 @@ See [Branding Guidelines](BRANDING.md) for use of the NTPure name, logos and vis
 
 ## Credits
 
-- **Astra** – AI-assisted development & testing.
+- **d3ward** — Kiwi icon retrieval inspiration.
+- **Astra** — AI-assisted development & testing.
+- **Hooolm & DrumDestroyer** — Smoked Crystal icon concept inspiration.
 
-- **d3ward** – Kiwi icon retrieval inspiration.
-- **Hooolm & DrumDestroyer** – Smoked Crystal icon concept inspiration.
+---
 
 *Minimalist by design. Personalised by you.*
+
+Developed by **JT26~**
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/NTPure/NTPure/main/images/jt26ai-logo.png" alt="JT26~" width="80">
