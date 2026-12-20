@@ -20,7 +20,7 @@
    root.dataset.ntpureSettings='true';
    if(!document.getElementById('menu-theme-choice')){
     const row=document.createElement('div');row.id='menu-theme-choice';row.className='menu-theme-choice';
-    row.innerHTML='<div id="menu-theme-label" class="wallpaper-dim-label">Menu appearance</div><div class="grid-choice" role="group" aria-labelledby="menu-theme-label"><button type="button" class="grid-choice-button" data-menu-theme-choice="dark">Dark</button><button type="button" class="grid-choice-button" data-menu-theme-choice="light">Light</button></div>';
+    row.innerHTML='<h2 id="menu-theme-label">Menu appearance</h2><div class="grid-choice" role="group" aria-labelledby="menu-theme-label"><button type="button" class="grid-choice-button" data-menu-theme-choice="dark">Dark</button><button type="button" class="grid-choice-button" data-menu-theme-choice="light">Light</button></div>';
     controls.append(row);
     row.addEventListener('click',event=>{
      const b=event.target.closest('[data-menu-theme-choice]');if(!b)return;

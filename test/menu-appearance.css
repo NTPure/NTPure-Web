@@ -17,10 +17,7 @@
  html[data-ntpure-settings] body{max-width:100%;padding:10px 24px 16px;font-size:17px}
  html[data-ntpure-settings] body.panel-mode{max-width:100%;padding:8px 24px 16px}
  html[data-ntpure-settings] .settings-tabs button{font-size:18px;min-height:52px}
- html[data-ntpure-settings] .settings-pages h2,
- html[data-ntpure-settings] .settings-pages .setting-row strong,
- html[data-ntpure-settings] .settings-pages .grid-heading b,
- html[data-ntpure-settings] #page-shortcuts label[for=icon-size]{font-size:18px!important}
+ html[data-ntpure-settings]{--settings-title-size:18px}
  html[data-ntpure-settings] .settings-pages small,
  html[data-ntpure-settings] .grid-choice-label,
  html[data-ntpure-settings] .grid-position-ends,
@@ -39,10 +36,7 @@
 }
 @media(min-width:850px){
  html[data-ntpure-settings] body.panel-mode{padding-inline:32px}
- html[data-ntpure-settings] .settings-pages h2,
- html[data-ntpure-settings] .settings-pages .setting-row strong,
- html[data-ntpure-settings] .settings-pages .grid-heading b,
- html[data-ntpure-settings] #page-shortcuts label[for=icon-size]{font-size:20px!important}
+ html[data-ntpure-settings]{--settings-title-size:20px}
  html[data-ntpure-settings] .settings-pages button,
  html[data-ntpure-settings] .wallpaper-upload-label{min-height:52px!important;font-size:17px!important}
 }
