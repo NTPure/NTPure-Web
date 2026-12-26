@@ -71,3 +71,45 @@ html[data-ntpure-menu-theme=light] #modal #tile-auto{accent-color:#2758a8}
 /* Grouped editor only: recover 12 CSS px without reducing touch targets. */
 #modal:has(#shortcut-group-wrap:not([hidden])) .modal-header{margin-bottom:19px}
 #modal:has(#shortcut-group-wrap:not([hidden])) .modal-actions{margin-top:19px}
+
+/* The Full Tiles controls were inheriting the 48px text-input box and
+   baseline alignment. Give the checkbox its own geometry and a full-row
+   labelled touch target; keep the colour control and explanation. */
+#modal .adaptive-editor label[for="tile-auto"]{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  min-height:44px;
+  margin:0;
+}
+#modal .adaptive-editor #tile-auto{
+  flex:none;
+  width:18px;
+  height:18px;
+  margin:0;
+  padding:0;
+}
+/* Full Tiles adds two controls to the otherwise approved editor. Recover
+   the excess inter-row space rather than shrinking any field or button.
+   Folder creation, other icon styles and the open-picker layout are exempt. */
+#modal:has(#shortcut-form:not([hidden]) .adaptive-editor:not([hidden])):not(:has(.ntp-picker-menu:not([hidden]))) .modal-header{margin-bottom:12px}
+#modal:has(#shortcut-form:not([hidden]) .adaptive-editor:not([hidden])):not(:has(.ntp-picker-menu:not([hidden]))) .add-type{margin-bottom:10px}
+#modal:has(#shortcut-form:not([hidden]) .adaptive-editor:not([hidden])):not(:has(.ntp-picker-menu:not([hidden]))) #shortcut-form label:not([for="tile-auto"]){margin:8px 0 4px}
+#modal:not(:has(.ntp-picker-menu:not([hidden]))) #shortcut-form:has(.adaptive-editor:not([hidden])) .icon-source-picker{margin-block:0 8px}
+#modal:not(:has(.ntp-picker-menu:not([hidden]))) #shortcut-form:has(.adaptive-editor:not([hidden])) .icon-preview-row{margin:2px 0 4px}
+#modal #shortcut-form .adaptive-editor{margin:4px 0 0}
+#modal:not(:has(.ntp-picker-menu:not([hidden]))) #shortcut-form:has(.adaptive-editor:not([hidden])) .modal-actions{margin-top:12px}
+
+/* The preview stays in the existing 48px slot, but Full Tiles shows the
+   same real tile geometry as the grid rather than a circular mask that
+   conceals white corners. Empty/fallback slots remain unchanged. */
+#modal .icon-preview-slot.icon.adaptive-tile{width:48px;height:48px}
+#modal .icon-preview-slot.adaptive-tile > #icon-preview{border-radius:0;background:transparent}
+#modal .icon-preview-slot.adaptive-tile:has(#icon-preview[hidden]){background:transparent}
+#modal .icon-preview-slot.adaptive-tile:has(#icon-preview[hidden])::after{display:none}
+
+/* Recover vertical padding on ordinary short phone viewports; keep the
+   horizontal dimensions, all touch targets, and the existing scroll limit. */
+@media(max-height:820px){
+  #modal:has(#shortcut-form:not([hidden]) .adaptive-editor:not([hidden])):not(:has(.ntp-picker-menu:not([hidden]))) > .modal{padding-block:16px}
+}

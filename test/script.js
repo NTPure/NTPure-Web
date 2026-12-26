@@ -72,7 +72,24 @@ const providerChoices = ["kiwi","google","website"];
 let legacyIcon = "";
 function validIconUrl(value) { try { const u = new URL(value); return u.protocol === "https:" && u.hostname ? u.href : ""; } catch { return ""; } }
 const tileAuto=document.getElementById("tile-auto"), tileColor=document.getElementById("tile-color");
-tileAuto.addEventListener("change",()=>tileColor.disabled=tileAuto.checked);
+let previewTileController=null;
+function resetPreviewTile(){
+  previewTileController?.abort();previewTileController=null;
+  const slot=iconPreview.parentElement;
+  slot.classList.remove('icon','adaptive-tile','dark-tile');slot.style.removeProperty('--adaptive-bg');
+  iconPreview.classList.remove('tile-inset','tile-cover','adaptive-cropped');
+  for(const prop of ['width','height','left','top','transform','clipPath'])iconPreview.style[prop]='';
+}
+function configurePreviewTile(url,source=iconSource.value){
+  resetPreviewTile();
+  if(preferences.iconStyle!=="adaptive"||!url)return;
+  const site={url:url.href,...(source==="upload"?{iconData:uploadedIcon}:source==="legacy"?{iconUrl:legacyIcon}:{}),...(!tileAuto.checked?{tileColor:tileColor.value}:{})};
+  previewTileController=new AbortController();
+  iconPreview.parentElement.classList.add('icon');
+  adaptTile(iconPreview.parentElement,iconPreview,site,previewTileController.signal);
+}
+tileAuto.addEventListener("change",()=>{tileColor.disabled=tileAuto.checked;configurePreviewTile(previewURL(urlInput.value));});
+tileColor.addEventListener("change",()=>configurePreviewTile(previewURL(urlInput.value)));
 function tileChoice(site){return /^#[0-9a-f]{6}$/i.test(site?.tileColor||"")?{tileColor:site.tileColor}:{};}
 function iconChoice(site) {
   if (site?.iconData && /^data:image\/(png|jpeg|webp);base64,/.test(site.iconData)) return {iconData:site.iconData};
@@ -94,7 +111,7 @@ function cancelPreviewRequest(){
  iconTokens.delete(iconPreview);iconPreview.onload=iconPreview.onerror=null;
 }
 function clearPreviewImage(){
- iconPreview.hidden=true;iconPreview.removeAttribute("src");clearPreviewFallback();
+ resetPreviewTile();iconPreview.hidden=true;iconPreview.removeAttribute("src");clearPreviewFallback();
  delete iconPreview.dataset.ntpureDisplayedKey;
 }
 function scheduleWebsitePreview(immediate=false,refresh=false){
@@ -110,6 +127,7 @@ function scheduleWebsitePreview(immediate=false,refresh=false){
  const run=()=>{
   previewTimer=0;
   if(modal.hidden||form.hidden||previewRequestKey!==key||iconSource.value!==source)return;
+  if(!previewTileController)configurePreviewTile(url,source);
   loadWebsiteIcon(iconPreview,url,showPreviewFallback,refresh,source);
  };
  if(immediate)run();else previewTimer=setTimeout(run,300);
@@ -127,7 +145,9 @@ function updateIconEditor() {
   document.getElementById("refresh-icon").hidden=source==="upload";
   if(source==="upload" || source==="legacy") {
     const preview=source==="upload"?uploadedIcon:legacyIcon;
-    iconPreview.hidden=!preview;if(preview)iconPreview.src=preview;return;
+    iconPreview.hidden=!preview;
+    if(preview){configurePreviewTile(previewURL(urlInput.value),source);iconPreview.src=preview;}
+    return;
   }
   scheduleWebsitePreview(true);
 }
@@ -196,7 +216,17 @@ document.getElementById("refresh-icon").addEventListener("click",()=>{
  if(iconVersions.size>200)iconVersions.delete(iconVersions.keys().next().value);
  scheduleWebsitePreview(true,true);
 });
-urlInput.addEventListener("input",()=>scheduleWebsitePreview());
+urlInput.addEventListener("input",()=>{
+  // Uploaded/legacy artwork can be chosen before a valid URL is entered.
+  // No website lookup or editor rebuild is needed to preview its tile.
+  if(iconSource.value==="upload"||iconSource.value==="legacy"){
+    const url=previewURL(urlInput.value);
+    if(!url&&previewTileController)resetPreviewTile();
+    else if(url&&!previewTileController&&!iconPreview.hidden)configurePreviewTile(url);
+    return;
+  }
+  scheduleWebsitePreview();
+});
 iconUpload.addEventListener("change", async () => {
   const file = iconUpload.files?.[0]; if (!file) return;
   const revision=++iconUploadRevision;
@@ -377,14 +407,14 @@ function openModal(index = null,childIndex=null) {
 }
 
 function selectAddType(folder) {
-  if(folder){iconPicker.close();shortcutGroupPicker.close();cancelPreviewRequest();}
+  if(folder){iconPicker.close();shortcutGroupPicker.close();cancelPreviewRequest();resetPreviewTile();}
   form.hidden=folder;
   document.getElementById('folder-create-form').hidden=!folder;
   document.getElementById('type-shortcut').setAttribute('aria-pressed',String(!folder));
   document.getElementById('type-folder').setAttribute('aria-pressed',String(folder));
   document.getElementById('folder-create-error').textContent='';
 }
-document.getElementById('type-shortcut').onclick=()=>{selectAddType(false);scheduleWebsitePreview(true);};
+document.getElementById('type-shortcut').onclick=()=>{selectAddType(false);if(iconSource.value==='upload'||iconSource.value==='legacy')updateIconEditor();else scheduleWebsitePreview(true);};
 document.getElementById('type-folder').onclick=()=>selectAddType(true);
 document.getElementById('folder-create-cancel').onclick=()=>closeModal();
 function closeModal() {
@@ -774,8 +804,10 @@ function analyseCircularBadge(d){
   for(let k=0;k<32;k++){
     const angle=k*Math.PI/16,x=Math.cos(angle),y=Math.sin(angle);
     let radius=23.5;
-    while(radius>=18&&!saturated(at(23.5+x*radius,23.5+y*radius)))radius-=.5;
-    if(radius<18)return null;
+    // A small favicon may include transparent source padding; test its
+    // actual rim, not whether it happens to occupy 18px of the sample.
+    while(radius>=12&&!saturated(at(23.5+x*radius,23.5+y*radius)))radius-=.5;
+    if(radius<12)return null;
     const sample=at(23.5+x*(radius-2),23.5+y*(radius-2));
     if(!saturated(sample))return null;
     radii.push(radius);rim.push(colour(sample));
@@ -801,7 +833,13 @@ function analyseCircularBadge(d){
   const flat=Math.max(...top.map((v,i)=>Math.abs(v-bottom[i])))<=5;
   // A slight inward clip excludes the white antialiased border. The glyph
   // remains at its original size; the matching rim extends into the tile.
-  return {bg:rgb(mid),fill:flat?rgb(mid):'linear-gradient('+rgb(top)+' 8%, '+rgb(bottom)+' 92%)',clip: white>exterior*.9?Math.round((min-1)*1000/48)/10:0};
+  const clearSurround=transparent>=exterior*.98;
+  return {bg:rgb(mid),fill:flat?rgb(mid):'linear-gradient('+rgb(top)+' 8%, '+rgb(bottom)+' 92%)',
+    clip:white>exterior*.9?Math.round((min-1)*1000/48)/10:0,
+    clearSurround,
+    // Remove substantial transparent source padding proportionally. The
+    // prior full-sized badge geometry remains unchanged.
+    zoom:clearSurround&&min<18?Math.min(1.65,23.5/max):1};
 }
 function analyseTileImage(image) {
   const c=document.createElement('canvas'); c.width=c.height=48;
@@ -848,7 +886,7 @@ function analyseTileImage(image) {
   const fill=cover?{cover:true,coverZoom,coverBg}:visible===0?{tileUnknown:true}:{};
   // Only square assets with a neutral or transparent surround can qualify.
   // Kept in the existing bounded per-image analysis cache; no new requests.
-  if(nw===nh&&visible>1200&&(opaque<2150||edge&&edge[0].split(',').every(v=>Number(v)>=232))){
+  if(nw===nh&&visible>=350&&(opaque<2150||edge&&edge[0].split(',').every(v=>Number(v)>=232))){
     const badge=analyseCircularBadge(d);if(badge)fill.badge=badge;
   }
   if(edge&&edge[1]>180)return {bg:'rgb('+edge[0]+')',full:true,...fill};
@@ -912,7 +950,7 @@ function fillUpload(img,zoom){
   img.style.width=img.style.height='100%';
   if(zoom>1)img.style.transform='scale('+zoom+')';
 }
-function adaptTile(tile,img,site){
+function adaptTile(tile,img,site,signal){
   tile.classList.add('adaptive-tile');
   const host=new URL(site.url).hostname;
   const brand=site.iconData||site.iconUrl?null:tileBrand(host);
@@ -923,7 +961,10 @@ function adaptTile(tile,img,site){
   const telegram=automatic&&/(^|\.)(t\.me|telegram\.me|telegram\.org)$/.test(host);
   const badgeSite=porkbun||telegram;
   function apply(result){
-    const badge=badgeSite?result.badge:null;
+    // Transparent, positively identified coloured badges can use their
+    // own rim everywhere. Keep opaque white-matte handling limited to
+    // the already-approved RC8 cases; do not reinterpret other white art.
+    const badge=automatic&&(badgeSite||result.badge?.clearSurround)?result.badge:null;
     const bg=site.tileColor||badge?.bg||(porkbun&&result.tileUnknown?'#f27777':result.coverBg||result.bg);
     tile.style.setProperty('--adaptive-bg',badge?.fill||bg);
     const rgb=bg.startsWith('#') ? (bg.length===7 ? bg.slice(1).match(/../g).map(v=>parseInt(v,16)) : []) : (bg.match(/\d+/g)||[]).map(Number);
@@ -935,7 +976,8 @@ function adaptTile(tile,img,site){
     img.classList.remove('adaptive-cropped');
     for(const prop of ['width','height','left','top','transform','clipPath'])img.style[prop]='';
     if(badge?.clip)img.style.clipPath='circle('+badge.clip+'% at 50% 50%)';
-    if(!badge&&result.coverZoom>1)img.style.transform='scale('+result.coverZoom+')';
+    if(badge?.zoom>1)img.style.transform='scale('+badge.zoom+')';
+    else if(!badge&&result.coverZoom>1)img.style.transform='scale('+result.coverZoom+')';
     if(result.zoom)fillUpload(img,result.zoom);
     else if(result.fit){
       img.classList.add('adaptive-cropped');
@@ -954,7 +996,7 @@ function adaptTile(tile,img,site){
     let job=tileAnalysisCache.get(key);
     if(!job){
       job=new Promise(resolve=>{
-        if(site.iconData){try{resolve(analyseUpload(img));}catch{resolve(fallback);}return;}
+        if(site.iconData||src.startsWith('data:')){try{resolve(site.iconData?analyseUpload(img):analyseTileImage(img));}catch{resolve(fallback);}return;}
         const probe=new Image();probe.crossOrigin='anonymous';
         let done=false;const finish=result=>{if(done)return;done=true;clearTimeout(timer);probe.onload=probe.onerror=null;probe.removeAttribute('src');resolve(result);};
         const timer=setTimeout(()=>finish(fallback),2500);
@@ -963,9 +1005,9 @@ function adaptTile(tile,img,site){
       });
       rememberTileAnalysis(key,job);
     }
-    job.then(result=>{if((img.currentSrc||img.src)===src)apply(result);});
+    job.then(result=>{if(!signal?.aborted&&(img.currentSrc||img.src)===src)apply(result);});
   }
-  img.addEventListener('load',loaded);if(img.complete&&img.naturalWidth)loaded();
+  img.addEventListener('load',loaded,signal?{signal}:undefined);if(img.complete&&img.naturalWidth)loaded();
 }
 
 function makeIcon(site) {
