@@ -441,11 +441,11 @@ main{touch-action:pan-y}
 .shortcuts .folder-icon > .icon img {width:90%;height:90%;}
 .folder-panel {max-height:85dvh;overflow:hidden;display:flex;flex-direction:column;}
 .folder-panel>.modal-header{flex:none}
-.folder-item {display:flex;align-items:center;gap:6px;margin:8px 0;}
-.folder-item button:first-child {display:flex;align-items:center;gap:8px;flex:1;min-width:0;overflow:hidden;}
+.folder-item {display:flex;align-items:center;gap:6px;margin:5px 0;flex-wrap:wrap;}
+.folder-item>.folder-link {display:flex;align-items:center;gap:8px;flex:1 1 0;min-width:0;overflow:hidden;}
 .folder-panel button:not(.close-button):not(.ntp-picker-trigger):not([role=option]) {background:#202126;color:#eee;border:1px solid #45474c;border-radius:9px;padding:8px;cursor:pointer;}
 .folder-panel button:disabled {opacity:.4;}
-.folder-panel input,.folder-panel select {display:block;width:100%;margin:5px 0 8px;background:#17191c;color:#eee;border:1px solid #45474c;border-radius:8px;padding:9px;}
+.folder-panel input:not([type=checkbox]),.folder-panel select {display:block;width:100%;margin:5px 0 8px;background:#17191c;color:#eee;border:1px solid #45474c;border-radius:8px;padding:9px;}
 #folder-tools label {display:block;margin-top:12px;color:#bbb;}
 #folder-tools[hidden],#folder-edit[hidden],#create-folder[hidden] {display:none;}
 
@@ -515,8 +515,8 @@ main{touch-action:pan-y}
 .shortcuts[data-icon-style="glass"] .folder-mini img {filter:brightness(calc(1 - var(--glass-smoke,.25)*.85));border-radius:50%;}
 
 /* Folder drag targets */
-.folder-item button:first-child{touch-action:pan-y;user-select:none;-webkit-user-select:none;}
-.folder-item .folder-drag-handle{touch-action:none;flex:none;width:42px;min-height:42px;user-select:none;-webkit-user-select:none;cursor:grab;}
+.folder-item>.folder-link{touch-action:pan-y;user-select:none;-webkit-user-select:none;}
+.folder-item .folder-drag-handle{touch-action:none;flex:none;width:38px;min-height:44px;user-select:none;-webkit-user-select:none;cursor:grab;}
 .folder-drop-target{outline:2px solid #8ca9dc;outline-offset:2px;border-radius:10px;}
 .folder-drag-ghost{position:fixed!important;z-index:10001;pointer-events:none;transform:translate(-50%,-50%);width:54px!important;height:54px!important;opacity:.9;}
 #folder-overlay.folder-drag-out{background:transparent;backdrop-filter:none;}
@@ -618,3 +618,28 @@ body.shortcut-press::after {
 
 .modal-overlay .modal.folder-panel{display:flex;flex-direction:column;max-height:min(85dvh,calc(100dvh - 40px));overflow:hidden}
 .folder-panel .folder-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+
+/* Compact folder list: scrolling content and stationary controls. */
+.folder-panel .folder-scroll{min-height:0;flex:1 1 auto;overflow-y:auto}
+.folder-panel .folder-footer,.folder-panel #folder-select-bar{flex:none}
+.folder-panel .folder-footer{margin-top:8px}
+.folder-panel .folder-link-label{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}
+.folder-panel .folder-link .icon{width:32px;height:32px;flex:0 0 32px;min-width:0}
+.folder-panel .folder-item input[type=checkbox],#folder-select-all{flex:none;width:20px;height:20px;margin:0 4px;accent-color:var(--aux-accent)}
+.folder-panel .folder-item .folder-more,.folder-panel .folder-item .folder-drag-handle{padding:0;min-height:44px;flex:0 0 36px;width:36px}
+.folder-panel .folder-item>.folder-link{min-height:44px;padding:5px 8px}
+#folder-select-bar:not([hidden]){display:flex;align-items:center;justify-content:space-between;padding-bottom:6px}
+#folder-select-bar label{display:flex;align-items:center;min-height:40px;gap:4px}
+.folder-panel .folder-action-menu,.folder-action-pair,#folder-bulk-actions:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.folder-panel .folder-action-menu{flex:0 0 100%;grid-template-columns:repeat(3,minmax(0,1fr))}
+#folder-bulk-actions{margin-bottom:6px}
+.folder-panel .folder-footer button,.folder-panel .folder-action-menu button{width:100%;min-height:44px;line-height:1.2;white-space:normal}
+.folder-panel button.folder-destructive:not(.close-button):not(.ntp-picker-trigger):not([role=option]){color:var(--aux-ink);border-color:#be515b;background:#992f3b;color:#fff}
+html[data-ntpure-private=true] #open-settings,html[data-ntpure-private=true] #organise-bar,html[data-ntpure-private=true] #shortcuts .empty{visibility:hidden;pointer-events:none}
+html[data-ntpure-private=true] .grouped-layout .slot.empty{display:none}
+
+#folder-overlay [hidden],#folder-pick[hidden]{display:none!important}
+.folder-panel .folder-check{flex:0 0 34px;display:grid;place-items:center;min-height:44px;cursor:pointer}
+.folder-panel .folder-check input{margin:0}
+
+.folder-panel #folder-title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

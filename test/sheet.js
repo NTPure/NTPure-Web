@@ -1,5 +1,6 @@
 "use strict";
 (() => {
+  if(NTPureViewStore.privateView)return;
   const trigger = document.getElementById('open-settings');
   const panel = document.getElementById('settings-sheet');
   const backdrop = document.getElementById('sheet-backdrop');

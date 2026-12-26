@@ -21,12 +21,12 @@ Current version: **3.5.4**
 >
 > Existing valid custom URLs are preserved.
 >
-> If the old page is still open, keep that tab open and don't refresh it. Export your backup from **Settings → Shortcuts → Backup & restore** before updating.
+> If the old page is still open, keep that tab open and don't refresh it. Export your backup from **Settings → General → Backup & restore** before updating.
 
 ## What's new in 3.5.4
 
 - Duplicate an existing shortcut and edit the independent copy before saving.
-- Share shortcut and individual Recall URLs, backups, and NTPure itself.
+- Share shortcut and individual Recall URLs.
 - Confirm removal of individual Recall pages without deleting browser history.
 - Consistent menu disclosure styling, compact header/footer spacing and automatic scrolling on expansion.
 
@@ -144,9 +144,9 @@ Switching between Standard and Grouped layouts preserves your original grid posi
 
 ## Backup and privacy
 
-Export a JSON backup from **Settings → Shortcuts → Backup & restore** to keep your shortcuts, folders, layouts, wallpapers, icons, preferences and saved themes safe.
+Export a JSON backup from **Settings → General → Backup & restore** to keep your shortcuts, folders, layouts, wallpapers, icons, preferences and saved themes safe.
 
-Restoring a backup replaces your current website configuration. Older configuration-only backups still work.
+Exported backups can be shared from your device’s file manager. Restoring a backup replaces your current website configuration. Older configuration-only backups still work.
 
 With Recall enabled in a normal tab, tick **Include Recall** and choose **Pinned pages only** or **All Recall data** to include saved pages and available reading positions. Restored Recall entries merge with eligible existing records. Restore can enable Recall after confirmation. Reading-position permissions must be granted separately. The JSON file is unencrypted and may contain private page titles and addresses. Keep it secure.
 

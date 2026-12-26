@@ -59,9 +59,10 @@ globalThis.NTPureBookmarkImport=Object.freeze({
  if(typeof document==='undefined')return;
  const section=document.getElementById('bookmark-import-section');if(!section)return;
  const $=id=>document.getElementById(id),details=section.querySelector('details'),preview=$('bookmark-preview'),tree=$('bookmark-tree'),search=$('bookmark-search'),dest=$('bookmark-destination'),group=$('bookmark-group'),summary=$('bookmark-summary'),apply=$('bookmark-apply'),result=$('bookmark-result');
+ const destPicker=NTPureMenuDialog.picker(dest),groupPicker=NTPureMenuDialog.picker(group);
  let entries=null,selection=new Set(),root=null,undo=null,folderControls=[],rows=[],previewTicket=0,planTimer=0;
  function clear(){
-  clearTimeout(planTimer);previewTicket++;entries=null;root=null;selection.clear();folderControls=[];rows=[];tree.replaceChildren();
+  destPicker.close();groupPicker.close();clearTimeout(planTimer);previewTicket++;entries=null;root=null;selection.clear();folderControls=[];rows=[];tree.replaceChildren();
   preview.hidden=true;search.value='';summary.textContent='';apply.disabled=true;
  }
  function end(){clear();undo=null;result.hidden=true;$('bookmark-result-text').textContent='';}
@@ -86,7 +87,7 @@ globalThis.NTPureBookmarkImport=Object.freeze({
    option(dest,'existing:'+i,s.name+' · '+where+' ('+s.items.length+'/24)');
   }
   group.replaceChildren();for(const g of NTPureGroups.list(p.groups))option(group,g.id,g.name);
-  syncDest();
+  destPicker.sync();groupPicker.sync();syncDest();
  }
  function syncDest(){
   $('bookmark-new-option').hidden=dest.value!=='new';
@@ -167,14 +168,16 @@ globalThis.NTPureBookmarkImport=Object.freeze({
   if(raw!==null){const data=JSON.parse(raw);if(!Array.isArray(data)||data.length<8||data.length>90)throw Error('Existing shortcuts could not be read safely. Nothing changed.');}
   return raw;
  }
- apply.addEventListener('click',e=>{
+ apply.addEventListener('click',async e=>{
   if(!e.isTrusted||!entries||!selection.size)return;
   try{
    if(backupBusy||NTPureThemes.busy||!flushPreferences())throw Error('Settings are busy. Try again.');
    const raw=verifiedRaw(),settingsRaw=NTPureViewStore.storage.getItem(SETTINGS_KEY),prefs=readPreferences();
    const plan=NTPureBookmarkImport.plan(readSites(),prefs,[...selection].sort((a,b)=>a-b).map(id=>entries[id]),destination());
    if(!plan.added)throw Error(describe(plan,prefs));
-   if(!window.confirm('Import selected bookmarks? '+describe(plan,prefs)+' Original browser bookmarks are unchanged.'))return;
+   const ticket=previewTicket;
+   if(!await NTPureMenuDialog.confirm({title:'Import selected bookmarks?',message:describe(plan,prefs)+' Original browser bookmarks are unchanged.',accept:'Import'}))return;
+   if(!entries||!details.open||ticket!==previewTicket)return;
    if(NTPureViewStore.storage.getItem(STORAGE_KEY)!==raw||NTPureViewStore.storage.getItem(SETTINGS_KEY)!==settingsRaw)throw Error('Shortcuts changed. Review the selection again.');
    const changes=[[STORAGE_KEY,JSON.stringify(plan.slots)]];
    if(plan.pages!==prefs.pageCount)changes.push([SETTINGS_KEY,JSON.stringify({...prefs,pageCount:plan.pages})]);

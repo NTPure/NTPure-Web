@@ -4,6 +4,8 @@
  const root=document.documentElement,key='ntpure-menu-theme',effectsKey='ntpure-reduce-effects';
  if(root.dataset.ntpureMenuReady)return;
  root.dataset.ntpureMenuReady='true';
+ document.addEventListener('pointerdown',()=>root.dataset.ntpurePointerInput='true',true);
+ document.addEventListener('keydown',()=>delete root.dataset.ntpurePointerInput,true);
  function read(){try{return NTPureViewStore.storage.getItem(key)==='light'?'light':'dark';}catch{return 'dark';}}
  function apply(){
   const theme=read();root.dataset.ntpureMenuTheme=theme;

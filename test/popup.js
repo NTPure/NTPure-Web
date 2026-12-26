@@ -120,39 +120,6 @@ async function buildBackup() {
   }
   return backup;
 }
-const backupDetails=document.getElementById('backup-details'),websiteActions=document.querySelector('.backup .backup-actions'),websiteShare=document.getElementById('share-backup');
-const backupKeys=new Set([STORAGE_KEY,SETTINGS_KEY,WALLPAPER_KEY,'ntpure-menu-theme','ntpure-reduce-effects']);
-let themeChannel=null,websiteStageState={ready:false,loading:false,error:null};
-const visibleBackup=()=>backupDetails?.open&&!document.getElementById('page-general').hidden&&(!window.frameElement||!window.frameElement.closest('[inert]'));
-const websiteStage=NTPureShare.stage(async()=>{
- if(backupBusy||NTPureThemes.busy||!flushPreferences())throw Error('Settings are busy. Close and reopen Backup & restore.');
- return buildBackup();
-},s=>{
- websiteStageState=s;websiteShare.disabled=backupBusy||!s.ready;
- const note=document.getElementById('site-share-preparing');note.textContent=s.error||(s.loading?'Preparing share…':'');note.hidden=!note.textContent||websiteActions.hidden;
-});
-function syncBackupLifecycle(){
- if(!visibleBackup()){
-  websiteStage.close();themeChannel?.close();themeChannel=null;return;
- }
- if(!themeChannel&&!NTPureViewStore.privateView&&typeof BroadcastChannel==='function'){
-  themeChannel=new BroadcastChannel('ntpure-theme-revision');themeChannel.onmessage=()=>backupChanged();
- }
- if(websiteActions.hidden||document.getElementById('ntpure-recall-backup'))websiteStage.close();else if(!backupBusy)websiteStage.open();
-}
-function backupChanged(){
- if(!visibleBackup())return;
- websiteStage.invalidate();
- const frame=document.getElementById('ntpure-recall-backup');
- if(frame)try{frame.contentWindow.postMessage({type:'ntpure-backup-dirty'},new URL(frame.src).origin);}catch{}
-}
-window.addEventListener('ntpure-backup-change',backupChanged);
-window.addEventListener('storage',e=>{if(e.key===null||backupKeys.has(e.key))backupChanged();});
-backupDetails.addEventListener('toggle',syncBackupLifecycle);
-document.addEventListener('ntpure-settings-enter',syncBackupLifecycle);
-document.addEventListener('ntpure-settings-leave',()=>{websiteStage.close();themeChannel?.close();themeChannel=null;});
-new MutationObserver(syncBackupLifecycle).observe(websiteActions,{attributes:true,attributeFilter:['hidden']});
-window.addEventListener('pagehide',()=>{websiteStage.close();themeChannel?.close();themeChannel=null;});
 function backupBlob(data){
  data.exportedAt=new Date().toISOString();
  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
@@ -162,25 +129,14 @@ function backupBlob(data){
 function backupName(){return 'NTPure-backup-'+new Date().toISOString().slice(0,10)+'.json';}
 async function exportBackup() {
  if(backupBusy||NTPureThemes.busy||!flushPreferences())return;
- websiteStage.close();backupBusy=true;websiteShare.disabled=true;
+ backupBusy=true;
  try{
-  await NTPureShare.file(backupBlob(await buildBackup()),backupName(),false);
+  await NTPureShare.download(backupBlob(await buildBackup()),backupName());
   setStatus('Backup exported. Keep it somewhere safe.');
  }catch(err){setStatus(err.message||'Unable to export backup.',true);}
- finally{backupBusy=false;syncBackupLifecycle();}
-}
-async function shareBackup(e){
- if(!e.isTrusted||backupBusy||!websiteStageState.ready)return;
- const backup=websiteStage.take();if(!backup)return;
- websiteStage.close();backupBusy=true;websiteShare.disabled=true;
- try{
-  const result=await NTPureShare.file(backupBlob(backup),backupName(),true);
-  if(result==='shared')setStatus('Backup shared. Keep it somewhere safe.');
- }catch(err){setStatus(err.message||'Unable to share backup.',true);}
- finally{backupBusy=false;syncBackupLifecycle();}
+ finally{backupBusy=false;}
 }
 document.getElementById('export-backup').addEventListener('click',exportBackup);
-websiteShare.addEventListener('click',shareBackup);
 document.getElementById('choose-backup').addEventListener('click',()=>{backupInput.value='';backupInput.click();});
 function validateBackup(data) {
   if (!data || !["NTPure", "NTP-Am"].includes(data.app) || ![1,2,3].includes(data.backupVersion) || !Array.isArray(data.shortcuts) || (data.shortcuts.length<8||data.shortcuts.length>90)) throw new Error("This is not a valid NTPure or NTP-Am backup.");
@@ -248,7 +204,7 @@ async function restoreBackupData(data,ask=true){
   if(data?.backupVersion===4)throw Error("This backup includes Recall. Open NTPure with a compatible extension in a normal tab to restore it.");
     const restored = validateBackup(data);
     await validateBackupImages(restored);
-    if (ask && !window.confirm("Restore this NTPure backup? Your current shortcuts, preferences and wallpaper will be replaced." + (restored.themes!==undefined ? " Your saved themes will also be replaced." : " Existing saved themes will be kept."))) { setStatus("Restore cancelled."); return false; }
+    if (ask && !await NTPureMenuDialog.confirm({title:'Restore this NTPure backup?',message:'Your current shortcuts, preferences and wallpaper will be replaced.'+(restored.themes!==undefined?' Your saved themes will also be replaced.':' Existing saved themes will be kept.'),accept:'Restore'})) { setStatus("Restore cancelled."); return false; }
     const changes = [[STORAGE_KEY, JSON.stringify(restored.shortcuts)],
       [SETTINGS_KEY, JSON.stringify(restored.preferences)],
       [WALLPAPER_KEY, restored.wallpaper ? JSON.stringify(restored.wallpaper) : null]];
@@ -277,12 +233,12 @@ async function restoreBackupData(data,ask=true){
 backupInput.addEventListener("change", async () => {
   const file = backupInput.files && backupInput.files[0];
   if(!file||backupBusy||NTPureThemes.busy||!flushPreferences())return;
-  websiteStage.close();backupBusy=true;
+  backupBusy=true;
   try{
     if(file.size>NTPURE_MAX_BACKUP_BYTES)throw Error("Backup exceeds the 64 MiB safe import limit.");
     await restoreBackupData(JSON.parse(await file.text()));
   }catch(err){setStatus(err.message||"Could not read that backup file.",true);}
-  finally{backupBusy=false;syncBackupLifecycle();}
+  finally{backupBusy=false;}
 });
 // A privileged extension frame handles the combined file. Only the normal
 // website configuration is exchanged here, never the Recall section.
@@ -372,7 +328,7 @@ function syncGroups(){
     function move(delta){const next=readPreferences().groups,k=next.findIndex(x=>x.id===g.id);if(k<0||!next[k+delta])return;[next[k],next[k+delta]]=[next[k+delta],next[k]];savePreference("groups",next);syncGroups();}
     button("↑","Move "+g.name+" up",i===0,()=>move(-1));
     button("↓","Move "+g.name+" down",i===groups.length-1,()=>move(1));
-    button("×","Remove group "+g.name,false,()=>{if(!confirm("Remove "+g.name+"? Its shortcuts will remain in General."))return;savePreference("groups",readPreferences().groups.filter(x=>x.id!==g.id));syncGroups();});
+    button("×","Remove group "+g.name,false,async()=>{if(!await NTPureMenuDialog.confirm({title:"Remove group?",message:"Remove "+g.name+"? Its shortcuts will remain in General.",accept:"Remove",destructive:true}))return;savePreference("groups",readPreferences().groups.filter(x=>x.id!==g.id));syncGroups();});
     groupList.append(row);
   });
   addGroup.disabled=groups.length>=NTPureGroups.max-1;

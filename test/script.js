@@ -32,6 +32,7 @@ function leaveNtpLayer(el){
 }
 window.NTPureLayers={enter:enterNtpLayer,leave:leaveNtpLayer};
 document.addEventListener('keydown',e=>{
+ if(document.querySelector('dialog[open]'))return;
  const top=ntpLayers.at(-1);if(!top)return;
  if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();top.escape?.();return;}
  if(e.key!=='Tab')return;
@@ -173,6 +174,7 @@ iconUpload.addEventListener("change", async () => {
 
 let sites = Array(TOTAL_SLOTS).fill(null);
 let allSites=Array(90).fill(null), activePage=0, lastSitesRaw=null;
+let folderChildIndex=null;
 let editingIndex = null, duplicatingShortcut = false, duplicateGroupId;
 const duplicateButton=document.getElementById("duplicate-shortcut"),shareButton=document.getElementById("share-shortcut");
 let editMode = false;
@@ -190,6 +192,7 @@ function positionEditModeBar() {
   bar.style.setProperty('--edit-prompt-top',Math.max(42,Math.round(rect.top-height-12))+'px');
 }
 function setEditMode(enabled) {
+  if(NTPureViewStore.privateView)return;
   editMode = Boolean(enabled);
   // Keep this flag on the current history entry only. Back can rebuild
   // the document, while a new tab must start with normal gestures.
@@ -242,6 +245,7 @@ function loadSites() {
 }
 
 function saveSites() {
+  if(NTPureViewStore.privateView)throw Error("Private preferences are read-only.");
   allSites.splice(activePage*18,18,...sites);
   const serialized = JSON.stringify(allSites);
   const current=NTPureViewStore.storage.getItem(STORAGE_KEY);
@@ -287,23 +291,26 @@ function openGroupedItem(absolute, group="general") {
   pendingGroup=group;
   openModal(absolute%18);
 }
-function openModal(index = null) {
+function openModal(index = null,childIndex=null) {
+  if(NTPureViewStore.privateView)return;
+  folderChildIndex=childIndex;
   editingIndex = index;duplicatingShortcut=false;duplicateGroupId=undefined;iconUploadRevision++;
   error.textContent = "";
 
-  const site = index === null ? null : sites[index];
+  const site = childIndex!==null?sites[index]?.items?.[childIndex]:index === null ? null : sites[index];
   if(site?.type==="folder"){editingIndex=null;openFolder(index,true);return;}
   document.getElementById("add-type").hidden=!!site || index===null;
   selectAddType(false);
-  document.getElementById("shortcut-group-wrap").hidden=preferences.layoutStyle!=="grouped";
+  document.getElementById("shortcut-group-wrap").hidden=childIndex!==null||preferences.layoutStyle!=="grouped";
   fillGroupPicker(shortcutGroupPicker,site,pendingGroup);
 
   title.textContent = site ? "Edit shortcut" : index===null ? "Add shortcut" : "Add to grid";
+  nameInput.maxLength=site?Math.max(30,site.name.length):30;
   nameInput.value = site ? site.name : "";
   urlInput.value = site ? site.url : "";
 
   removeButton.hidden = !site;
-  duplicateButton.hidden=shareButton.hidden=!site;
+  duplicateButton.hidden=!site||childIndex!==null;shareButton.hidden=!site;removeButton.hidden=!site||childIndex!==null;
   tileAuto.checked=!site?.tileColor; tileColor.value=site?.tileColor||"#25262b"; tileColor.disabled=tileAuto.checked;
   document.querySelector(".adaptive-editor").hidden=preferences.iconStyle!=="adaptive";
   uploadedIcon = site?.iconData || "";
@@ -344,7 +351,9 @@ function closeModal() {
   modal.hidden = true;
   form.reset();
   error.textContent = "";
+  const parentFolder=folderChildIndex!==null?editingIndex:null;folderChildIndex=null;
   editingIndex = null;duplicatingShortcut=false;duplicateGroupId=undefined;leaveNtpLayer(modal);
+  if(parentFolder!==null&&sites[parentFolder]?.type==="folder")openFolder(parentFolder,true);
 }
 
 document.getElementById("close-modal")
@@ -363,7 +372,7 @@ duplicateButton.addEventListener('click',()=>{
   error.textContent='';document.getElementById('close-modal').focus({preventScroll:true});
 });
 shareButton.addEventListener('click',async()=>{
-  const saved=editingIndex===null?null:sites[editingIndex];
+  const saved=editingIndex===null?null:folderChildIndex!==null?sites[editingIndex]?.items?.[folderChildIndex]:sites[editingIndex];
   if(!saved||shareButton.disabled)return;
   shareButton.disabled=true;
   try{
@@ -380,6 +389,7 @@ modal.addEventListener("click", event => {
 
 form.addEventListener("submit", event => {
   event.preventDefault();
+  if(NTPureViewStore.privateView)return;
   error.textContent = "";
 
   const name = nameInput.value.trim();
@@ -418,6 +428,13 @@ form.addEventListener("submit", event => {
   if (iconSource.value === "legacy" && legacyIcon) custom={iconUrl:legacyIcon};
   if(providerChoices.includes(iconSource.value)) custom={iconSource:iconSource.value};
   if(duplicatingShortcut){activePage=Math.floor(duplicateSlot/18);sites=allSites.slice(activePage*18,activePage*18+18);}
+  if(folderChildIndex!==null){
+    const folder=sites[editingIndex],prior=folder?.items?.[folderChildIndex];
+    if(!prior){error.textContent='Folder changed. Reopen the editor.';return;}
+    folder.items[folderChildIndex]={name,url,...custom,...(!tileAuto.checked?{tileColor:tileColor.value}:{}),...NTPureGroups.id(prior)};
+    try{saveSites();}catch(err){folder.items[folderChildIndex]=prior;error.textContent=err.message||'Unable to save shortcut.';return;}
+    render();closeModal();return;
+  }
   const groupId=preferences.layoutStyle==="grouped"?document.getElementById("shortcut-group").value:duplicatingShortcut?duplicateGroupId:sites[index]?.groupId;
   const previous=sites[index];
   sites[index] = { name, url, ...custom, ...(!tileAuto.checked?{tileColor:tileColor.value}:{}), ...NTPureGroups.id({groupId}) };
@@ -426,10 +443,11 @@ form.addEventListener("submit", event => {
   closeModal();
 });
 
-removeButton.addEventListener("click", () => {
-  if (editingIndex === null) return;
-
-  const previous=sites[editingIndex];
+removeButton.addEventListener("click", async () => {
+  if (editingIndex === null||folderChildIndex!==null||NTPureViewStore.privateView) return;
+  const index=editingIndex,previous=sites[index];
+  if(!previous||!await NTPureMenuDialog.confirm({title:'Remove shortcut?',message:previous.name,accept:'Remove',destructive:true}))return;
+  if(modal.hidden||editingIndex!==index||sites[index]!==previous)return;
   sites[editingIndex] = null;
   try{saveSites();}catch(err){sites[editingIndex]=previous;allSites.splice(activePage*18,18,...sites);error.textContent=err?.message?.startsWith("Shortcuts changed")?err.message:"Unable to remove shortcut.";return;}
   render();
@@ -487,10 +505,10 @@ window.addEventListener('storage',e=>{
   if(e.key===ICON_CACHE_KEY)render();
  }
 });
-function scheduleIconFlush(){if(!iconCacheTimer)iconCacheTimer=setTimeout(flushIconCache,1200);}
+function scheduleIconFlush(){if(NTPureViewStore.privateView)return;if(!iconCacheTimer)iconCacheTimer=setTimeout(flushIconCache,1200);}
 window.addEventListener("pagehide",()=>{if(iconCacheTimer)flushIconCache();});
 function touchIcon(key){const value=iconCache[key];if(value){const size=iconCacheSizes.get(key);delete iconCache[key];iconCache[key]=value;iconCacheSizes.delete(key);iconCacheSizes.set(key,size);}return value;}
-function saveIcon(key,value){storeCachedIcon(key,value);trimIconCache();scheduleIconFlush();}
+function saveIcon(key,value){if(NTPureViewStore.privateView)return;storeCachedIcon(key,value);trimIconCache();scheduleIconFlush();}
 function probeIcon(src){return new Promise(resolve=>{
   const im=new Image(); im.crossOrigin='anonymous';
   let done=false;const finish=value=>{if(done)return;done=true;clearTimeout(timer);im.onload=im.onerror=null;im.removeAttribute('src');resolve(value);};
@@ -504,10 +522,11 @@ function probeIcon(src){return new Promise(resolve=>{
     const data=c.toDataURL('image/png');finish(data.length>45000?null:{src:data,score:Math.min(im.naturalWidth,im.naturalHeight)});
   }catch{finish(null);}finally{if(c)c.width=c.height=0;}};im.src=src;
 });}
-async function findBestIcon(urls){
+async function findBestIcon(urls,preferFirst=false){
   let best=null;
   for(const src of urls){
     const candidate=await probeIcon(src);
+    if(candidate&&preferFirst&&src===urls[0])return {...candidate,direct:true};
     if(candidate&&(!best||candidate.score>best.score))best=candidate;
     if(best&&best.score>=128)break;
   }
@@ -524,16 +543,24 @@ function releaseStartupIcons() {
   for (const task of tasks || []) task();
 }
 function loadWebsiteIcon(img,url,failed,refresh=false,source='favicon'){
-  const host=url.hostname,key=host+'|'+source,token={};iconTokens.set(img,token);
+  const host=url.hostname,key=host+'|'+source,token={};iconTokens.set(img,token);img.dataset.ntpureIconKey=key;
   const kiwi=remoteFavicon(host),google='https://www.google.com/s2/favicons?domain='+encodeURIComponent(host)+'&sz=128',website=url.origin+'/favicon.ico';
   const bbc=/(^|\.)bbc\.(co\.uk|com)$/.test(host),ns=/(^|\.)nsandi\.com$/.test(host);
-  let urls=source==='kiwi'?[kiwi]:source==='google'?[google]:source==='website'?[website]:bbc?['./images/bbc-icon.svg',google,kiwi,website]:ns?[google,kiwi,website]:[kiwi,google,website];
+  let urls=source==='kiwi'?[kiwi]:source==='google'?[google]:source==='website'?[website]:bbc?['./images/bbc-icon.svg',google,kiwi,website]:ns?[google,kiwi,website]:[website,google,kiwi];
   if(/(^|\.)greasyfork\.org$/.test(host)&&source==='favicon')urls.unshift('./images/greasyfork.svg');
   const cached=ns&&source==='favicon'&&!NTPureViewStore.privateView?null:touchIcon(key);
   if(!refresh&&cached?.src){img.onerror=failed||null;img.src=cached.src;return;}
+  if(NTPureViewStore.privateView){
+   // Cached bytes first. If normal mode displayed an uncached image, use its exact allowlisted source.
+   const mirrored=NTPureViewStore.assetSource?.(key);
+   if(mirrored&&urls.some(u=>new URL(u,location.href).href===mirrored))urls=[mirrored,...urls.filter(u=>new URL(u,location.href).href!==mirrored)];
+   let attempt=0;img.onerror=()=>{if(iconTokens.get(img)!==token)return;if(++attempt<urls.length)img.src=urls[attempt];else failed?.();};img.src=urls[0];return;
+  }
   if(refresh){iconRetryAfter.delete(key);removeCachedIcon(key);scheduleIconFlush();}
   if(refresh)urls=urls.map(u=>u+(u.includes('?')?'&':'?')+'ntpure_refresh='+Date.now());
-  let i=0;img.onerror=()=>{if(iconTokens.get(img)!==token)return;if(++i<urls.length)img.src=urls[i];else failed?.();};img.src=urls[0];
+  let i=0,directLoaded=false;const directFirst=source==='favicon'&&urls[0].startsWith(url.origin+'/');
+  if(directFirst)img.addEventListener('load',()=>{if(i===0&&iconTokens.get(img)===token&&img.naturalWidth>=16&&img.naturalHeight>=16)directLoaded=true;},{once:true});
+  img.onerror=()=>{if(iconTokens.get(img)!==token)return;if(++i<urls.length)img.src=urls[i];else failed?.();};img.src=urls[0];
   // Local overrides are already fast and do not need remote probing.
   if(urls[0].startsWith('./'))return;
   if(ns&&source==='favicon')return; // Preserve v2.4 Google-first identity; do not rank unrelated artwork.
@@ -541,10 +568,10 @@ function loadWebsiteIcon(img,url,failed,refresh=false,source='favicon'){
   if(iconTokens.get(img)!==token)return;
   if(!refresh&&!iconJobs.has(key)&&(iconRetryAfter.get(key)||0)>Date.now())return;
   if(!iconJobs.has(key)||refresh){
-    const job=findBestIcon(urls).then(best=>{if(iconJobs.get(key)!==job)return null;if(best){iconRetryAfter.delete(key);saveIcon(key,best);}else deferIconProbe(key);return best;});iconJobs.set(key,job);
+    const job=findBestIcon(urls,directFirst).then(best=>{if(iconJobs.get(key)!==job)return null;if(best&&(!directLoaded||best.direct)){iconRetryAfter.delete(key);saveIcon(key,{src:best.src,score:best.score});}else deferIconProbe(key);return best;});iconJobs.set(key,job);
     job.finally(()=>{if(iconJobs.get(key)===job)iconJobs.delete(key);});
   }
-  iconJobs.get(key).then(best=>{if(best&&img.isConnected&&iconTokens.get(img)===token){img.onerror=failed||null;img.hidden=false;delete img.parentElement?.dataset.fallback;img.src=best.src;}});
+  iconJobs.get(key).then(best=>{if(best&&img.isConnected&&iconTokens.get(img)===token&&(!directLoaded||best.direct)){img.onerror=failed||null;img.hidden=false;delete img.parentElement?.dataset.fallback;img.src=best.src;}});
   };
   if(refresh || !startupIconQueue)improve();else afterInitialRender(()=>{if(img.isConnected)improve();});
 }
@@ -759,6 +786,7 @@ let gesture=null,consumeTap=false;
 const grouped=()=>preferences.layoutStyle==='grouped';
 const absoluteIndex=slot=>Number(slot.dataset.index)+(grouped()?0:activePage*18);
 function editAt(slot){
+ if(NTPureViewStore.privateView)return;
  if(!slot.isConnected||ntpMain.inert)return;
  if(grouped())openGroupedItem(absoluteIndex(slot),slot.closest('.group-grid').dataset.groupId);
  else openModal(Number(slot.dataset.index));
@@ -842,7 +870,7 @@ function finishDrag(e,cancel=false){
 document.addEventListener('pointerdown',e=>{
  if(gesture){finishDrag(null,true);return;}
  consumeTap=false;
- if(!e.isPrimary||e.button!==0||ntpMain.inert)return;
+ if(NTPureViewStore.privateView||!e.isPrimary||e.button!==0||ntpMain.inert)return;
  const slot=e.target.closest('#shortcuts .slot:not(.empty)');
  if(!slot)return;
  const index=absoluteIndex(slot);
@@ -906,7 +934,7 @@ function renderGrouped() {
   allSites.forEach((site,i)=>{if(site)entries.get(NTPureGroups.groupOf(site,preferences.groups)).push([site,i]);});
   const fragment=document.createDocumentFragment();
   const firstFree=()=>findFreeShortcut();
-  const canAdd=firstFree()>=0;
+  const canAdd=!NTPureViewStore.privateView&&firstFree()>=0;
   for(const group of groups){
     const items=entries.get(group.id);
     if(!items.length && !editMode && groups.length>1 && group.id==="general")continue;
@@ -957,6 +985,7 @@ function render() {
 
     if (!site) {
       slot.classList.add("empty");
+      if(NTPureViewStore.privateView){slot.tabIndex=-1;slot.removeAttribute("role");slot.removeAttribute("aria-label");slot.setAttribute("aria-hidden","true");fragment.appendChild(slot);continue;}
 
       const icon = document.createElement("div");
       icon.className = "icon";
@@ -1108,7 +1137,7 @@ window.addEventListener("storage", event => {
     if(changed){
       const editing=!modal.hidden||!document.getElementById('folder-overlay').hidden;
       if(!modal.hidden)closeModal();window.closeNtpFolder?.();
-      loadSites();render();if(editing)ntpNotice('Shortcuts changed in another tab. Reopen the editor to continue.');
+      loadSites();render();if(editing&&!NTPureViewStore.privateView)ntpNotice('Shortcuts changed in another tab. Reopen the editor to continue.');
     }
   }
   if ((event.key === WALLPAPER_KEY||event.key===null)&&document.getElementById("wall-adjust").hidden) applyWallpaper();
@@ -1117,7 +1146,7 @@ window.addEventListener("storage", event => {
     const next=normalizeNtpPreferences(saved);
     if(['layoutStyle','pageCount','gridColumns','gridRows'].some(k=>next[k]!==preferences[k])||JSON.stringify(next.groups)!==JSON.stringify(preferences.groups)){
       const editing=!modal.hidden||!document.getElementById('folder-overlay').hidden;
-      if(!modal.hidden)closeModal();window.closeNtpFolder?.();if(editing)ntpNotice('Grid layout changed. Reopen the editor to continue.');
+      if(!modal.hidden)closeModal();window.closeNtpFolder?.();if(editing&&!NTPureViewStore.privateView)ntpNotice('Grid layout changed. Reopen the editor to continue.');
     }
     loadPreferences();
   }
@@ -1136,6 +1165,7 @@ function renderDots(){
 // A content script may request the same empty editor as a normal tap.
  // Never place a shortcut over an existing entry, even on a wholly empty page.
 document.addEventListener('ntpure-open-empty-shortcut',e=>{
+ if(NTPureViewStore.privateView)return;
  if(!modal.hidden||!document.getElementById('folder-overlay').hidden||!document.getElementById('wall-adjust').hidden||document.getElementById('settings-sheet').getAttribute('aria-hidden')==='false')return;
  const absolute=findFreeShortcut();if(absolute<0)return;
  if(preferences.layoutStyle==='grouped')openGroupedItem(absolute,'general');
@@ -1270,23 +1300,25 @@ function paintWallpaperCrop(photo,p){
 })();
 
 function initFolders(){
- const $=id=>document.getElementById(id), overlay=$('folder-overlay');let index=-1, managing=false;
+ const $=id=>document.getElementById(id), overlay=$('folder-overlay');let index=-1, managing=false, selected=new Set(), actionMenu=null;
  const current=()=>sites[index];
  const folderDragCleanups=new Set();
+ const movePicker=NTPureMenuDialog.picker($('folder-pick'));
  function clearFolderRows(){
   for(const cancel of folderDragCleanups)cancel();
-  folderDragCleanups.clear();$('folder-items').replaceChildren();$('folder-pick').replaceChildren();
+  folderDragCleanups.clear();actionMenu?.remove();actionMenu=null;$('folder-items').replaceChildren();$('folder-pick').replaceChildren();
  }
- function closeFolder(){folderGroupPicker.close();if(!overlay.hidden){overlay.hidden=true;clearFolderRows();index=-1;leaveNtpLayer(overlay);}}
+ function closeFolder(){if(!overlay.hidden){folderGroupPicker.close();movePicker.close();NTPureMenuDialog.cancel();selected.clear();overlay.hidden=true;clearFolderRows();movePicker.sync();index=-1;leaveNtpLayer(overlay);}}
  window.closeNtpFolder=closeFolder;
  function commit(){try{saveSites();render();return true;}catch(e){$('folder-status').textContent='Changes could not be saved. Storage may be full.';const conflict=e?.message?.startsWith('Shortcuts changed');loadSites();render();if(conflict){closeFolder();ntpNotice(e.message);}return false;}}
  function inFolderGroup(item,f){
    if(preferences.layoutStyle!=='grouped')return item;
    const next={...item};delete next.groupId;return Object.assign(next,NTPureGroups.id(f));
  }
- function collapseFolder(f){if(f.items.length<=1)sites[index]=f.items.length?inFolderGroup(f.items[0],f):null;}
+
  function freeSlots(){return sites.map((x,k)=>!x&&(preferences.layoutStyle==='grouped'||k<preferences.gridColumns*preferences.gridRows)?k:-1).filter(k=>k>=0);}
  function dissolveFolder(){
+   if(!managing||NTPureViewStore.privateView)return;
    const f=current();if(f?.type!=='folder')return;
    const free=freeSlots(),needed=Math.max(0,f.items.length-1);
    if(free.length<needed){$('folder-status').textContent=`Free ${needed-free.length} more grid slot(s) to dissolve this folder. No shortcuts have been changed.`;return;}
@@ -1314,18 +1346,88 @@ function initFolders(){
      overlay.classList.remove('folder-drag-out');
      return Array.from($('folder-items').children).find(el=>{const q=el.getBoundingClientRect();return x>=q.left&&x<=q.right&&y>=q.top&&y<=q.bottom;})||null;
    }
-   function finish(e,cancel){if(id!==e.pointerId)return;clearTimeout(timer);const was=armed;const dest=drag&&!cancel?target(e.clientX,e.clientY):null;id=null;armed=drag=false;clearMark();ghost?.remove();ghost=null;overlay.classList.remove('folder-drag-out');row.classList.remove('folder-drop-target');if(was){b.dataset.suppress='1';clearTimeout(suppressTimer);suppressTimer=setTimeout(()=>delete b.dataset.suppress,700);}if(!dest)return;const f=current();if(!f?.items[j])return;const before=JSON.stringify(sites);if(dest.classList.contains('slot')){const k=Number(dest.dataset.index);if(sites[k])return;sites[k]=inFolderGroup(f.items.splice(j,1)[0],f);collapseFolder(f);}else{const k=Array.from($('folder-items').children).indexOf(dest);if(k<0||k===j)return;f.items.splice(k,0,f.items.splice(j,1)[0]);}try{saveSites();render();refresh();if(dest.classList.contains('slot'))closeFolder();}catch(err){sites=JSON.parse(before);allSites.splice(activePage*18,18,...sites);if(err?.message?.startsWith('Shortcuts changed')){loadSites();closeFolder();render();ntpNotice(err.message);}else{render();refresh();$('folder-status').textContent='Unable to save changes.';}}}
+   function finish(e,cancel){if(id!==e.pointerId)return;clearTimeout(timer);const was=armed;const dest=drag&&!cancel?target(e.clientX,e.clientY):null;id=null;armed=drag=false;clearMark();ghost?.remove();ghost=null;overlay.classList.remove('folder-drag-out');row.classList.remove('folder-drop-target');if(was){b.dataset.suppress='1';clearTimeout(suppressTimer);suppressTimer=setTimeout(()=>delete b.dataset.suppress,700);}if(!dest)return;const f=current();if(!f?.items[j])return;const before=JSON.stringify(sites);if(dest.classList.contains('slot')){const k=Number(dest.dataset.index);if(sites[k])return;sites[k]=inFolderGroup(f.items.splice(j,1)[0],f);}else{const k=Array.from($('folder-items').children).indexOf(dest);if(k<0||k===j)return;f.items.splice(k,0,f.items.splice(j,1)[0]);}try{saveSites();render();refresh();if(dest.classList.contains('slot'))closeFolder();}catch(err){sites=JSON.parse(before);allSites.splice(activePage*18,18,...sites);if(err?.message?.startsWith('Shortcuts changed')){loadSites();closeFolder();render();ntpNotice(err.message);}else{render();refresh();$('folder-status').textContent='Unable to save changes.';}}}
    b.addEventListener('pointerdown',e=>{if(id!==null||e.button!==0)return;id=e.pointerId;x0=e.clientX;y0=e.clientY;try{b.setPointerCapture(id);}catch{}timer=setTimeout(()=>{armed=true;row.classList.add('folder-drop-target');},450);});
-   b.addEventListener('pointermove',e=>{if(id!==e.pointerId)return;const d=Math.hypot(e.clientX-x0,e.clientY-y0);if(!armed){if(d>12)finish(e,true);return;}if(d>9&&!drag){drag=true;ghost=row.firstElementChild.firstElementChild.cloneNode(true);ghost.classList.add('folder-drag-ghost');document.body.append(ghost);row.classList.remove('folder-drop-target');}if(!drag)return;e.preventDefault();ghost.style.left=e.clientX+'px';ghost.style.top=e.clientY+'px';clearMark();marked=target(e.clientX,e.clientY);marked?.classList.add('folder-drop-target');});
+   b.addEventListener('pointermove',e=>{if(id!==e.pointerId)return;const d=Math.hypot(e.clientX-x0,e.clientY-y0);if(!armed){if(d>12)finish(e,true);return;}if(d>9&&!drag){drag=true;ghost=row.querySelector('.folder-link .icon').cloneNode(true);ghost.classList.add('folder-drag-ghost');document.body.append(ghost);row.classList.remove('folder-drop-target');}if(!drag)return;e.preventDefault();ghost.style.left=e.clientX+'px';ghost.style.top=e.clientY+'px';clearMark();marked=target(e.clientX,e.clientY);marked?.classList.add('folder-drop-target');});
    b.addEventListener('pointerup',e=>finish(e,false));for(const type of ['pointercancel','lostpointercapture'])b.addEventListener(type,e=>finish(e,true));b.addEventListener('contextmenu',e=>e.preventDefault());
  }
- function refresh(){if(overlay.hidden)return;const f=current();if(!f||f.type!=='folder'){closeFolder();return;} $('folder-title').textContent=f.name;$('folder-name').value=f.name;$('folder-group-wrap').hidden=preferences.layoutStyle!=='grouped';fillGroupPicker(folderGroupPicker,f);$('folder-tools').hidden=!managing;$('folder-edit').hidden=managing;$('folder-delete').textContent=f.items.length?'Dissolve folder':'Remove empty folder';clearFolderRows();const list=$('folder-items');f.items.forEach((item,j)=>{const row=document.createElement('div');row.className='folder-item';const b=document.createElement('button');b.type='button';b.append(makeIcon(item),document.createTextNode(item.name));b.onclick=()=>{if(!b.dataset.suppress){closeFolder();location.assign(item.url);}};row.append(b);if(managing){const handle=document.createElement('button');handle.type='button';handle.className='folder-drag-handle';handle.setAttribute('aria-label','Hold and drag '+item.name);handle.textContent='↕';bindFolderDrag(handle,row,j);row.append(handle);const out=document.createElement('button');out.textContent='Move out';out.onclick=()=>{if(f.items.length===1){dissolveFolder();return;}const dest=freeSlots()[0]??-1;if(dest<0){$('folder-status').textContent='Make an empty grid slot first.';return;}sites[dest]=inFolderGroup(f.items.splice(j,1)[0],f);collapseFolder(f);commit();refresh();};row.append(out);const del=document.createElement('button');del.textContent='Remove';del.onclick=()=>{if(confirm('Remove '+item.name+'?')){f.items.splice(j,1);collapseFolder(f);commit();refresh();}};row.append(del);}list.append(row);});const pick=$('folder-pick');pick.replaceChildren();sites.forEach((x,k)=>{if(x&&x.type!=='folder'){const o=document.createElement('option');o.value=k;o.textContent=x.name;pick.append(o);}});$('folder-move').disabled=!pick.options.length||f.items.length>=24;$('folder-add').disabled=f.items.length>=24;}
- window.openFolder=(i,edit)=>{index=i;managing=edit;overlay.hidden=false;enterNtpLayer(overlay,$('folder-close'),()=>{if(!folderGroupPicker.close(true))closeFolder();});$('folder-status').textContent='';$('folder-new-name').value='';$('folder-new-url').value='';refresh();};
- $('folder-create-form').onsubmit=e=>{e.preventDefault();const i=editingIndex,name=$('new-folder-name').value.trim();if(i===null||sites[i])return;if(!name){$('folder-create-error').textContent='Enter a folder name.';return;}sites[i]={type:'folder',name,items:[],...NTPureGroups.id({groupId:preferences.layoutStyle==='grouped'?pendingGroup:null})};if(commit()){closeModal();window.openFolder(i,false);}else $('folder-create-error').textContent='Unable to save folder.';};
- $('folder-close').onclick=closeFolder;overlay.onclick=e=>{if(e.target===overlay)closeFolder();};$('folder-edit').onclick=()=>{managing=true;refresh();};
- $('folder-group').onchange=()=>{const f=current();if(!f)return;delete f.groupId;Object.assign(f,NTPureGroups.id({groupId:$('folder-group').value}));commit();refresh();};
- $('folder-rename').onclick=()=>{const name=$('folder-name').value.trim();if(name){current().name=name;commit();refresh();}};
- $('folder-move').onclick=()=>{const k=Number($('folder-pick').value),x=sites[k];if(!x||x.type==='folder'||current().items.length>=24)return;current().items.push(x);sites[k]=null;commit();refresh();};
- $('folder-add').onclick=()=>{try{const name=$('folder-new-name').value.trim();if(!name)throw Error();const url=normaliseUrl($('folder-new-url').value);if(current().items.length>=24)return;current().items.push({name,url});commit();$('folder-new-name').value='';$('folder-new-url').value='';refresh();}catch{$('folder-status').textContent='Enter a name and valid website URL.';}};
+ function updateSelection(){
+  const f=current(),count=selected.size,all=$('folder-select-all');
+  all.checked=!!f?.items.length&&count===f.items.length;all.indeterminate=count>0&&!all.checked;
+  $('folder-selection-count').textContent=count?count+' selected':'';
+  $('folder-bulk-actions').hidden=!managing||!count;
+  for(const row of $('folder-items').children){const box=row.querySelector('input[type=checkbox]');if(box)box.checked=selected.has(f.items[+row.dataset.item]);}
+ }
+ function moveOut(items){
+  if(!managing||NTPureViewStore.privateView)return;
+  const f=current(),free=freeSlots();
+  if(!items.length||items.some(item=>!f.items.includes(item)))return;
+  if(free.length<items.length){$('folder-status').textContent='Free '+(items.length-free.length)+' more grid slot(s). No shortcuts have been moved.';return;}
+  items.forEach((item,j)=>sites[free[j]]=inFolderGroup(item,f));f.items=f.items.filter(item=>!items.includes(item));
+  selected.clear();if(commit())$('folder-status').textContent='';refresh();
+ }
+ async function removeItems(items){
+  if(!managing||NTPureViewStore.privateView||!items.length)return;
+  const f=current();
+  if(!await NTPureMenuDialog.confirm({title:items.length===1?'Remove shortcut?':'Remove '+items.length+' shortcuts?',message:items.length===1?items[0].name:'Original browser bookmarks are unchanged.',accept:'Remove',destructive:true}))return;
+  if(overlay.hidden||current()!==f||items.some(item=>!f.items.includes(item)))return;
+  f.items=f.items.filter(item=>!items.includes(item));selected.clear();if(commit())$('folder-status').textContent='';refresh();
+ }
+ async function deleteFolder(){
+  if(!managing||NTPureViewStore.privateView)return;
+  const f=current();if(!f)return;
+  if(!await NTPureMenuDialog.confirm({title:'Delete folder?',message:'Remove “'+f.name+'” and '+f.items.length+' contained shortcut(s)? Original browser bookmarks are unchanged.',accept:'Delete',destructive:true}))return;
+  if(overlay.hidden||current()!==f)return;
+  sites[index]=null;if(commit())closeFolder();else refresh();
+ }
+ function openActions(row,item,j,trigger){
+  const already=actionMenu?.parentElement===row;actionMenu?.remove();actionMenu=null;
+  for(const button of $('folder-items').querySelectorAll('[aria-expanded=true]'))button.setAttribute('aria-expanded','false');
+  if(already)return;
+  const menu=document.createElement('div');menu.className='folder-action-menu';actionMenu=menu;
+  const action=(label,fn,danger=false)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.classList.toggle('folder-destructive',danger);b.onclick=()=>{menu.remove();actionMenu=null;trigger.setAttribute('aria-expanded','false');fn();};menu.append(b);};
+  action('Edit shortcut',()=>{const folderIndex=index;closeFolder();openModal(folderIndex,j);});
+  action('Move out',()=>moveOut([item]));
+  action('Remove',()=>removeItems([item]),true);
+  row.append(menu);trigger.setAttribute('aria-expanded','true');menu.scrollIntoView({block:'nearest'});
+ }
+ function refresh(){
+  if(overlay.hidden)return;const f=current();if(!f||f.type!=='folder'){closeFolder();return;}
+  $('folder-title').textContent=f.name;$('folder-name').value=f.name;
+  $('folder-group-wrap').hidden=preferences.layoutStyle!=='grouped';if(managing)fillGroupPicker(folderGroupPicker,f);
+  $('folder-tools').hidden=!managing;$('folder-edit').hidden=managing||NTPureViewStore.privateView;
+  $('folder-management-footer').hidden=!managing;$('folder-select-bar').hidden=!managing||!f.items.length;
+  selected=new Set([...selected].filter(item=>f.items.includes(item)));
+  clearFolderRows();const list=$('folder-items');
+  f.items.forEach((item,j)=>{
+   const row=document.createElement('div');row.className='folder-item';row.dataset.item=j;
+   const b=document.createElement('button');b.type='button';b.className='folder-link';b.title=item.name;b.setAttribute('aria-label',item.name);
+   const label=document.createElement('span');label.className='folder-link-label';label.textContent=item.name;
+   b.append(makeIcon(item),label);b.onclick=()=>{closeFolder();location.assign(item.url);};row.append(b);
+   if(managing){
+    const handle=document.createElement('button');handle.type='button';handle.className='folder-drag-handle';handle.setAttribute('aria-label','Hold and drag '+item.name);handle.textContent='↕';bindFolderDrag(handle,row,j);row.append(handle);
+    const box=document.createElement('input');box.type='checkbox';box.setAttribute('aria-label','Select '+item.name);box.checked=selected.has(item);
+    box.onchange=()=>{if(box.checked)selected.add(item);else selected.delete(item);updateSelection();};const check=document.createElement('label');check.className='folder-check';check.append(box);row.append(check);
+    const more=document.createElement('button');more.type='button';more.className='folder-more';more.textContent='⋮';more.setAttribute('aria-label','Actions for '+item.name);more.setAttribute('aria-expanded','false');more.onclick=()=>openActions(row,item,j,more);row.append(more);
+   }
+   list.append(row);
+  });
+  if(managing){
+   const pick=$('folder-pick');sites.forEach((x,k)=>{if(x&&x.type!=='folder'){const o=document.createElement('option');o.value=k;o.textContent=x.name;pick.append(o);}});
+   movePicker.sync();$('folder-move').disabled=!pick.options.length||f.items.length>=24;$('folder-add').disabled=f.items.length>=24;
+  }
+  updateSelection();
+ }
+ $('folder-select-all').onchange=()=>{selected=new Set($('folder-select-all').checked?current().items:[]);updateSelection();};
+ $('folder-bulk-move').onclick=()=>moveOut([...selected]);
+ $('folder-bulk-remove').onclick=()=>removeItems([...selected]);
+ $('folder-remove-all').onclick=deleteFolder;
+ window.openFolder=(i,edit)=>{index=i;selected.clear();managing=!!edit&&!NTPureViewStore.privateView;overlay.hidden=false;enterNtpLayer(overlay,$('folder-close'),()=>{if(actionMenu){actionMenu.remove();actionMenu=null;return;}if(!folderGroupPicker.close(true))closeFolder();});$('folder-status').textContent='';$('folder-new-name').value='';$('folder-new-url').value='';refresh();};
+ $('folder-create-form').onsubmit=e=>{e.preventDefault();if(NTPureViewStore.privateView)return;const i=editingIndex,name=$('new-folder-name').value.trim();if(i===null||sites[i])return;if(!name){$('folder-create-error').textContent='Enter a folder name.';return;}sites[i]={type:'folder',name,items:[],...NTPureGroups.id({groupId:preferences.layoutStyle==='grouped'?pendingGroup:null})};if(commit()){closeModal();window.openFolder(i,false);}else $('folder-create-error').textContent='Unable to save folder.';};
+ $('folder-close').onclick=closeFolder;overlay.onclick=e=>{if(e.target===overlay)closeFolder();};$('folder-edit').onclick=()=>{if(!NTPureViewStore.privateView){managing=true;refresh();}};
+ $('folder-group').onchange=()=>{if(!managing||NTPureViewStore.privateView)return;const f=current();if(!f)return;delete f.groupId;Object.assign(f,NTPureGroups.id({groupId:$('folder-group').value}));commit();refresh();};
+ $('folder-rename').onclick=()=>{if(!managing||NTPureViewStore.privateView)return;const name=$('folder-name').value.trim();if(name){current().name=name;commit();refresh();}};
+ $('folder-move').onclick=()=>{if(!managing||NTPureViewStore.privateView)return;const k=Number($('folder-pick').value),x=sites[k];if(!x||x.type==='folder'||current().items.length>=24)return;current().items.push(x);sites[k]=null;commit();refresh();};
+ $('folder-add').onclick=()=>{if(!managing||NTPureViewStore.privateView)return;try{const name=$('folder-new-name').value.trim();if(!name)throw Error();const url=normaliseUrl($('folder-new-url').value);if(current().items.length>=24)return;current().items.push({name,url});commit();$('folder-new-name').value='';$('folder-new-url').value='';refresh();}catch{$('folder-status').textContent='Enter a name and valid website URL.';}};
  $('folder-delete').onclick=dissolveFolder;
 }
