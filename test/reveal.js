@@ -2,7 +2,7 @@
 globalThis.NTPureReveal=(element,heading=element?.firstElementChild,viewport=null)=>{
  if(!element||!heading||!element.isConnected)return;
  requestAnimationFrame(()=>{
-  if(!element.isConnected||!element.getClientRects().length||element.closest('[hidden]'))return;
+  if(!element.isConnected||!element.getClientRects().length||element.closest('[hidden]')||(element.matches?.('details')&&!element.open))return;
   const scroller=viewport||document.scrollingElement;
   if(!scroller)return;
   const documentScroll=scroller===document.scrollingElement;

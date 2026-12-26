@@ -762,6 +762,47 @@ function tileBrand(host) {
   if (matches('mobilism.org')) return {bg:'#000000', full:true};
   return null;
 }
+// A circular badge can contain a matte outside the artwork itself. Check
+// its geometry and coloured rim before extending the same background.
+// Preserve the image bytes, the central glyph (including white pixels),
+// custom artwork and all other tile styles.
+function analyseCircularBadge(d){
+  const at=(x,y)=>4*(Math.max(0,Math.min(47,Math.round(y)))*48+Math.max(0,Math.min(47,Math.round(x))));
+  const colour=i=>[d[i],d[i+1],d[i+2]];
+  const saturated=i=>d[i+3]>=224&&Math.max(d[i],d[i+1],d[i+2])-Math.min(d[i],d[i+1],d[i+2])>=65;
+  const radii=[],rim=[];
+  for(let k=0;k<32;k++){
+    const angle=k*Math.PI/16,x=Math.cos(angle),y=Math.sin(angle);
+    let radius=23.5;
+    while(radius>=18&&!saturated(at(23.5+x*radius,23.5+y*radius)))radius-=.5;
+    if(radius<18)return null;
+    const sample=at(23.5+x*(radius-2),23.5+y*(radius-2));
+    if(!saturated(sample))return null;
+    radii.push(radius);rim.push(colour(sample));
+  }
+  const min=Math.min(...radii),max=Math.max(...radii);
+  if(max-min>2.5)return null;
+  // The entire exterior must be near-white or transparent, not just the
+  // corners. This rejects text/decoration outside the circular badge.
+  let exterior=0,white=0,transparent=0;
+  for(let y=0;y<48;y++)for(let x=0;x<48;x++){
+    if(Math.hypot(x-23.5,y-23.5)<=max+1.5)continue;
+    const i=4*(y*48+x);exterior++;
+    if(d[i+3]<32)transparent++;
+    else if(d[i+3]>=224&&Math.min(d[i],d[i+1],d[i+2])>=235)white++;
+  }
+  if(exterior<150||white+transparent<exterior*.98)return null;
+  // Match the same rim hue everywhere, allowing its original shading.
+  const mean=rim[0];const channel=mean.indexOf(Math.max(...mean));
+  if(rim.some(c=>c[channel]<Math.max(...c)-12||Math.max(...c.map((v,i)=>Math.abs(v-mean[i])))>65))return null;
+  const rgb=c=>'rgb('+c.join(',')+')';
+  const sample=(from,to)=>[0,1,2].map(i=>Math.round(rim.slice(from,to).reduce((sum,c)=>sum+c[i],0)/(to-from)));
+  const top=sample(22,27),bottom=sample(6,11),mid=sample(30,32);
+  const flat=Math.max(...top.map((v,i)=>Math.abs(v-bottom[i])))<=5;
+  // A slight inward clip excludes the white antialiased border. The glyph
+  // remains at its original size; the matching rim extends into the tile.
+  return {bg:rgb(mid),fill:flat?rgb(mid):'linear-gradient('+rgb(top)+' 8%, '+rgb(bottom)+' 92%)',clip: white>exterior*.9?Math.round((min-1)*1000/48)/10:0};
+}
 function analyseTileImage(image) {
   const c=document.createElement('canvas'); c.width=c.height=48;
   const ctx=c.getContext('2d',{willReadFrequently:true});
@@ -805,6 +846,11 @@ function analyseTileImage(image) {
   // Some privacy settings return an empty pixel buffer even for an image
   // which decoded and is visibly rendered. Do not penalise it with an inset.
   const fill=cover?{cover:true,coverZoom,coverBg}:visible===0?{tileUnknown:true}:{};
+  // Only square assets with a neutral or transparent surround can qualify.
+  // Kept in the existing bounded per-image analysis cache; no new requests.
+  if(nw===nh&&visible>1200&&(opaque<2150||edge&&edge[0].split(',').every(v=>Number(v)>=232))){
+    const badge=analyseCircularBadge(d);if(badge)fill.badge=badge;
+  }
   if(edge&&edge[1]>180)return {bg:'rgb('+edge[0]+')',full:true,...fill};
   if(opaque>1200&&dominant&&dominant[1]>opaque*.55&&dominant[0].split(',').map(Number).some((v,i,a)=>Math.max(...a)-Math.min(...a)>65))return {bg:'rgb('+dominant[0]+')',full:true,...fill};
   return {bg:light>dark*2?'#25262b':'#ffffff',full:opaque>2150,...fill};
@@ -868,19 +914,28 @@ function fillUpload(img,zoom){
 }
 function adaptTile(tile,img,site){
   tile.classList.add('adaptive-tile');
-  const brand=site.iconData||site.iconUrl?null:tileBrand(new URL(site.url).hostname);
+  const host=new URL(site.url).hostname;
+  const brand=site.iconData||site.iconUrl?null:tileBrand(host);
+  // Limit the matte correction to the two reported badge families. Other
+  // sites' white backgrounds may be intentional. Never modify user artwork.
+  const automatic=!site.iconData&&!site.iconUrl&&!site.tileColor;
+  const porkbun=automatic&&/(^|\.)porkbun\.com$/.test(host);
+  const telegram=automatic&&/(^|\.)(t\.me|telegram\.me|telegram\.org)$/.test(host);
+  const badgeSite=porkbun||telegram;
   function apply(result){
-    const bg=site.tileColor||result.coverBg||result.bg;
-    tile.style.setProperty('--adaptive-bg',bg);
+    const badge=badgeSite?result.badge:null;
+    const bg=site.tileColor||badge?.bg||(porkbun&&result.tileUnknown?'#f27777':result.coverBg||result.bg);
+    tile.style.setProperty('--adaptive-bg',badge?.fill||bg);
     const rgb=bg.startsWith('#') ? (bg.length===7 ? bg.slice(1).match(/../g).map(v=>parseInt(v,16)) : []) : (bg.match(/\d+/g)||[]).map(Number);
     tile.classList.toggle('dark-tile',rgb.length===3 && Math.max(...rgb)<=40);
     // Reset geometry from any preceding provider before applying the new
     // result. Unknown pixel access never implies a transparent inset.
-    img.classList.toggle('tile-inset',!result.full&&!result.cover&&!result.tileUnknown);
+    img.classList.toggle('tile-inset',!badge&&!result.full&&!result.cover&&!result.tileUnknown);
     img.classList.toggle('tile-cover',result.cover===true);
     img.classList.remove('adaptive-cropped');
-    for(const prop of ['width','height','left','top','transform'])img.style[prop]='';
-    if(result.coverZoom>1)img.style.transform='scale('+result.coverZoom+')';
+    for(const prop of ['width','height','left','top','transform','clipPath'])img.style[prop]='';
+    if(badge?.clip)img.style.clipPath='circle('+badge.clip+'% at 50% 50%)';
+    if(!badge&&result.coverZoom>1)img.style.transform='scale('+result.coverZoom+')';
     if(result.zoom)fillUpload(img,result.zoom);
     else if(result.fit){
       img.classList.add('adaptive-cropped');
@@ -889,7 +944,7 @@ function adaptTile(tile,img,site){
       img.style.top=result.fit.y+'%';
     }
   }
-  const fallback=brand||{bg:'#ffffff',full:true};
+  const fallback=brand||{bg:'#ffffff',full:true,tileUnknown:true};
   apply(fallback);
   function loaded(){
     if(brand)return;
