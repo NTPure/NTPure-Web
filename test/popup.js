@@ -99,12 +99,14 @@ columnButtons.forEach(button => button.addEventListener("click", () => {
 }));
 iconSizeSelect.addEventListener("input", () => {const n=Number(iconSizeSelect.value);syncIconSize(n);savePreference("iconSize",n,true);});
 labelsToggle.addEventListener("change", () => savePreference("showLabels", labelsToggle.checked));
-function readSites() {
+function readSites(raw = NTPureViewStore.storage.getItem(STORAGE_KEY)) {
+  if (raw === null) return Array(TOTAL_SLOTS).fill(null);
+  // Only a missing key represents a fresh installation. Never export a failed read as an empty grid.
   try {
-    const data = JSON.parse(NTPureViewStore.storage.getItem(STORAGE_KEY));
+    const data = JSON.parse(raw);
     if (Array.isArray(data) && data.length >= 8 && data.length <= TOTAL_SLOTS) return data.concat(Array(TOTAL_SLOTS - data.length).fill(null));
   } catch {}
-  return Array(TOTAL_SLOTS).fill(null);
+  throw Error("Existing shortcuts could not be read safely. Nothing changed.");
 }
 let backupBusy=false;
 async function buildBackup() {
