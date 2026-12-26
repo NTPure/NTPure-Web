@@ -1,6 +1,6 @@
 /* Wider screens: scale menus, not page shortcuts. Mobile portrait stays unchanged. */
 .menu-theme-choice{margin-top:12px}
-.menu-theme-choice .grid-choice{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:6px}
+.menu-theme-choice .grid-choice{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:6px}
 @media(min-width:700px) and (min-height:500px){
  #settings-sheet{max-width:min(90vw,1000px)!important;margin-inline:auto}
  #settings-sheet .sheet-close{width:48px;height:44px;font-size:27px}

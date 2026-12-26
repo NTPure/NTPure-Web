@@ -9,6 +9,7 @@
  if(!privateView){
   // Defer accessing localStorage so the existing error handling works even if storage is blocked.
   globalThis.NTPureViewStore={privateView:false,storage:{getItem:k=>localStorage.getItem(k),setItem:(k,v)=>{localStorage.setItem(k,v);},removeItem:k=>{localStorage.removeItem(k);}}};
+  initialiseNtpPreferences(globalThis.NTPureViewStore.storage);
   return;
  }
  const owner=parentStore?.privateView?parentStore:null;
@@ -43,7 +44,7 @@
     values.set('amoled-ntp-shortcuts-v2',JSON.stringify(snapshot.shortcuts));
     values.set('ntp-am-settings-v1',JSON.stringify(snapshot.preferences));
     if(snapshot.wallpaper)values.set('ntp-am-wallpaper-v1',JSON.stringify(snapshot.wallpaper));else values.delete('ntp-am-wallpaper-v1');
-    values.set('ntpure-menu-theme',snapshot.menuTheme==='light'?'light':'dark');
+    values.set('ntpure-menu-theme',['light','dark','system'].includes(snapshot.menuTheme)?snapshot.menuTheme:'dark');
     values.set('ntpure-reduce-effects',String(snapshot.reduceVisualEffects===true));
     themes.clear();
     values.set('ntpure-icon-cache-v2',JSON.stringify(snapshot.iconCache||{}));assets=snapshot.assetSources||Object.create(null);

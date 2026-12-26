@@ -766,9 +766,13 @@ function analyseTileImage(image) {
   const c=document.createElement('canvas'); c.width=c.height=48;
   const ctx=c.getContext('2d',{willReadFrequently:true});
   let d;try{ctx.drawImage(image,0,0,48,48);d=ctx.getImageData(0,0,48,48).data;}finally{c.width=c.height=0;}
-  let opaque=0, light=0, dark=0; const edges=new Map(), colors=new Map();
+  let opaque=0, light=0, dark=0,solid=0,visible=0,left=48,top=48,right=-1,bottom=-1; const edges=new Map(), colors=new Map();
   for(let y=0;y<48;y++)for(let x=0;x<48;x++){
-    const i=(y*48+x)*4;if(d[i+3]<240)continue;opaque++;
+    const i=(y*48+x)*4,alpha=d[i+3];
+    if(alpha>=16)visible++;
+    // A little alpha variation from resampling is not a transparent logo.
+    if(alpha>=224){solid++;left=Math.min(left,x);top=Math.min(top,y);right=Math.max(right,x);bottom=Math.max(bottom,y);}
+    if(alpha<240)continue;opaque++;
     const lum=.2126*d[i]+.7152*d[i+1]+.0722*d[i+2];
     if(lum>185)light++; if(lum<75)dark++;
     const k=[d[i],d[i+1],d[i+2]].map(v=>Math.min(255,Math.round(v/8)*8)).join(',');
@@ -777,9 +781,33 @@ function analyseTileImage(image) {
   }
   const most=map=>{let best;for(const pair of map)if(!best||pair[1]>best[1])best=pair;return best;};
   const edge=most(edges),dominant=most(colors);
-  if(edge&&edge[1]>180)return {bg:'rgb('+edge[0]+')',full:true};
-  if(opaque>1200&&dominant&&dominant[1]>opaque*.55&&dominant[0].split(',').map(Number).some((v,i,a)=>Math.max(...a)-Math.min(...a)>65))return {bg:'rgb('+dominant[0]+')',full:true};
-  return {bg:light>dark*2?'#25262b':'#ffffff',full:opaque>2150};
+  // A rectangular opaque panel is artwork, not a transparent glyph.
+  // Detect even a centred panel surrounded by transparent source padding.
+  // Keep the existing colour/full heuristics for Smoked Crystal.
+  const w=right-left+1,h=bottom-top+1;
+  const rectangular=w>=8&&h>=8&&solid>=w*h*.96;
+  const centred=Math.abs(left+right-47)<=2&&Math.abs(top+bottom-47)<=2;
+  const cover=rectangular&&centred;
+  const nw=image.naturalWidth||48,nh=image.naturalHeight||48;
+  const coverZoom=cover?Math.max(1,Math.min(nw,nh)/Math.min(nw*w/48,nh*h/48)):1;
+  let coverBg;
+  if(cover){
+    const panelEdges=new Map();
+    for(let y=top;y<=bottom;y++)for(let x=left;x<=right;x++){
+      if(Math.min(x-left,right-x,y-top,bottom-y)>1)continue;
+      const i=(y*48+x)*4;if(d[i+3]<224)continue;
+      const k=[d[i],d[i+1],d[i+2]].join(',');
+      panelEdges.set(k,(panelEdges.get(k)||0)+1);
+    }
+    const colour=most(panelEdges);
+    if(colour)coverBg='rgb('+colour[0]+')';
+  }
+  // Some privacy settings return an empty pixel buffer even for an image
+  // which decoded and is visibly rendered. Do not penalise it with an inset.
+  const fill=cover?{cover:true,coverZoom,coverBg}:visible===0?{tileUnknown:true}:{};
+  if(edge&&edge[1]>180)return {bg:'rgb('+edge[0]+')',full:true,...fill};
+  if(opaque>1200&&dominant&&dominant[1]>opaque*.55&&dominant[0].split(',').map(Number).some((v,i,a)=>Math.max(...a)-Math.min(...a)>65))return {bg:'rgb('+dominant[0]+')',full:true,...fill};
+  return {bg:light>dark*2?'#25262b':'#ffffff',full:opaque>2150,...fill};
 }
 // Uploads are centred on a transparent square when saved. Fit the visible
 // artwork without stretching it or discarding the ends of rectangular logos.
@@ -842,11 +870,17 @@ function adaptTile(tile,img,site){
   tile.classList.add('adaptive-tile');
   const brand=site.iconData||site.iconUrl?null:tileBrand(new URL(site.url).hostname);
   function apply(result){
-    const bg=site.tileColor||result.bg;
+    const bg=site.tileColor||result.coverBg||result.bg;
     tile.style.setProperty('--adaptive-bg',bg);
     const rgb=bg.startsWith('#') ? (bg.length===7 ? bg.slice(1).match(/../g).map(v=>parseInt(v,16)) : []) : (bg.match(/\d+/g)||[]).map(Number);
     tile.classList.toggle('dark-tile',rgb.length===3 && Math.max(...rgb)<=40);
-    img.classList.toggle('tile-inset',!result.full);
+    // Reset geometry from any preceding provider before applying the new
+    // result. Unknown pixel access never implies a transparent inset.
+    img.classList.toggle('tile-inset',!result.full&&!result.cover&&!result.tileUnknown);
+    img.classList.toggle('tile-cover',result.cover===true);
+    img.classList.remove('adaptive-cropped');
+    for(const prop of ['width','height','left','top','transform'])img.style[prop]='';
+    if(result.coverZoom>1)img.style.transform='scale('+result.coverZoom+')';
     if(result.zoom)fillUpload(img,result.zoom);
     else if(result.fit){
       img.classList.add('adaptive-cropped');
@@ -1192,13 +1226,11 @@ const clockPanel = document.getElementById("clock-panel");
 const clockTime = document.getElementById("clock-time");
 const clockDate = document.getElementById("clock-date");
 
-let preferences = { showClock: !NTPureViewStore.privateView, gridColumns: 4, gridRows: 2, gridBottomPosition: 80, iconSize: "medium", showLabels: true, iconStyle: "floating" };
+let preferences = normalizeNtpPreferences({showClock:false,gridColumns:5,iconSize:48,iconStyle:"adaptive"});
 
 function loadPreferences(forceRender=false) {
   const oldLayout = `${preferences.layoutStyle}|${JSON.stringify(preferences.groups)}|${activePage}|${preferences.gridColumns}|${preferences.gridRows}|${preferences.iconStyle}`;
-  let saved = {};
-  try { saved = JSON.parse(NTPureViewStore.storage.getItem(SETTINGS_KEY)) || {}; } catch {}
-  Object.assign(preferences, normalizeNtpPreferences(saved));
+  Object.assign(preferences, initialNtpPreferences(NTPureViewStore.storage).prefs);
   if(preferences.layoutStyle!=="grouped"&&activePage>=preferences.pageCount){activePage=0;sites=allSites.slice(0,18);}
   applyClockVisibility();
   scheduleClock();

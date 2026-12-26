@@ -8,9 +8,7 @@ const backupInput = document.getElementById("backup-file");
 const status = document.getElementById("status");
 
 function readPreferences() {
-  let saved = {};
-  try { saved = JSON.parse(NTPureViewStore.storage.getItem(SETTINGS_KEY)) || {}; } catch {}
-  return normalizeNtpPreferences({...saved,...pendingPrefs});
+  return normalizeNtpPreferences({...initialNtpPreferences(NTPureViewStore.storage).prefs,...pendingPrefs});
 }
 // Coalesce range/color events to one write per animation frame; keep the latest
 // draft available to controls and flush before export, hide or a discrete change.
@@ -110,7 +108,7 @@ function readSites() {
 }
 let backupBusy=false;
 async function buildBackup() {
-  const backup = { app: "NTPure", backupVersion: 3, exportedAt: new Date().toISOString(), shortcuts: readSites(), preferences: readPreferences(), menuTheme: NTPureViewStore.storage.getItem("ntpure-menu-theme")==="light"?"light":"dark", reduceVisualEffects: NTPureViewStore.storage.getItem("ntpure-reduce-effects")==="true", wallpaper: JSON.parse(NTPureViewStore.storage.getItem(WALLPAPER_KEY) || "null") };
+  const backup = { app: "NTPure", backupVersion: 3, exportedAt: new Date().toISOString(), shortcuts: readSites(), preferences: readPreferences(), menuTheme: document.documentElement.dataset.ntpureMenuMode||"dark", reduceVisualEffects: NTPureViewStore.storage.getItem("ntpure-reduce-effects")==="true", wallpaper: JSON.parse(NTPureViewStore.storage.getItem(WALLPAPER_KEY) || "null") };
   backup.themes = await NTPureThemes.all();
   // Refuse oversized exports before building one large formatted JSON string.
   let estimate=0;
@@ -208,7 +206,7 @@ async function restoreBackupData(data,ask=true){
     const changes = [[STORAGE_KEY, JSON.stringify(restored.shortcuts)],
       [SETTINGS_KEY, JSON.stringify(restored.preferences)],
       [WALLPAPER_KEY, restored.wallpaper ? JSON.stringify(restored.wallpaper) : null]];
-    if (["light","dark"].includes(data.menuTheme)) changes.push(["ntpure-menu-theme", data.menuTheme]);
+    if (["light","dark","system"].includes(data.menuTheme)) changes.push(["ntpure-menu-theme", data.menuTheme]);
     if (typeof data.reduceVisualEffects === "boolean") changes.push(["ntpure-reduce-effects", String(data.reduceVisualEffects)]);
     const previous=changes.map(([key])=>[key,NTPureViewStore.storage.getItem(key)]);
     commitNtpStorage(NTPureViewStore.storage, changes);
