@@ -9,7 +9,7 @@ const status = document.getElementById("status");
 
 function readPreferences() {
   let saved = {};
-  try { saved = JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {}; } catch {}
+  try { saved = JSON.parse(NTPureViewStore.storage.getItem(SETTINGS_KEY)) || {}; } catch {}
   return normalizeNtpPreferences({...saved,...pendingPrefs});
 }
 // Coalesce range/color events to one write per animation frame; keep the latest
@@ -21,7 +21,7 @@ function flushPreferences(){
   if(!Object.keys(changes).length)return true;
   try{
     const before=readPreferences(),next=normalizeNtpPreferences({...before,...changes});
-    if(JSON.stringify(before)!==JSON.stringify(next))ntpWriteWithCacheRetry(localStorage,SETTINGS_KEY,JSON.stringify(next));
+    if(JSON.stringify(before)!==JSON.stringify(next))ntpWriteWithCacheRetry(NTPureViewStore.storage,SETTINGS_KEY,JSON.stringify(next));
     setStatus("Display preference saved.");return true;
   }catch{
     syncAllPreferences();setStatus("Unable to save preference. Free browser storage and try again.",true);return false;
@@ -103,14 +103,15 @@ iconSizeSelect.addEventListener("input", () => {const n=Number(iconSizeSelect.va
 labelsToggle.addEventListener("change", () => savePreference("showLabels", labelsToggle.checked));
 function readSites() {
   try {
-    const data = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    const data = JSON.parse(NTPureViewStore.storage.getItem(STORAGE_KEY));
     if (Array.isArray(data) && data.length >= 8 && data.length <= TOTAL_SLOTS) return data.concat(Array(TOTAL_SLOTS - data.length).fill(null));
   } catch {}
   return Array(TOTAL_SLOTS).fill(null);
 }
-let backupBusy=false;
+let backupBusy=false,backupShareRevision=0;
+document.addEventListener("ntpure-settings-leave",()=>{backupShareRevision++;});
 async function buildBackup() {
-  const backup = { app: "NTPure", backupVersion: 3, exportedAt: new Date().toISOString(), shortcuts: readSites(), preferences: readPreferences(), menuTheme: localStorage.getItem("ntpure-menu-theme")==="light"?"light":"dark", reduceVisualEffects: localStorage.getItem("ntpure-reduce-effects")==="true", wallpaper: JSON.parse(localStorage.getItem(WALLPAPER_KEY) || "null") };
+  const backup = { app: "NTPure", backupVersion: 3, exportedAt: new Date().toISOString(), shortcuts: readSites(), preferences: readPreferences(), menuTheme: NTPureViewStore.storage.getItem("ntpure-menu-theme")==="light"?"light":"dark", reduceVisualEffects: NTPureViewStore.storage.getItem("ntpure-reduce-effects")==="true", wallpaper: JSON.parse(NTPureViewStore.storage.getItem(WALLPAPER_KEY) || "null") };
   backup.themes = await NTPureThemes.all();
   // Refuse oversized exports before building one large formatted JSON string.
   let estimate=0;
@@ -123,25 +124,23 @@ async function buildBackup() {
 async function exportBackup(share=false) {
   if(backupBusy||NTPureThemes.busy||!flushPreferences())return;backupBusy=true;
   try{
+  const revision=backupShareRevision;
   const backup=await buildBackup();
+  if(share&&revision!==backupShareRevision)return;
   const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
   if(blob.size>NTPURE_MAX_BACKUP_BYTES)throw Error("Backup is too large to restore safely. Remove unused saved themes before exporting.");
   const result=await NTPureShare.file(blob,"NTPure-backup-"+new Date().toISOString().slice(0,10)+".json",share);
-  if(result!=='cancelled')setStatus(result==='shared'?'Backup shared. Keep it somewhere safe.':share?'Sharing unavailable; backup downloaded. Keep it somewhere safe.':'Backup exported. Keep it somewhere safe.');
+  if(result!=='cancelled')setStatus(result==='shared'?'Backup shared. Keep it somewhere safe.':share?'Backup downloaded. Keep it somewhere safe.':'Backup exported. Keep it somewhere safe.');
   } catch(err){setStatus(err.message || "Unable to export backup.",true);} finally{backupBusy=false;}
 }
 document.getElementById("export-backup").addEventListener("click",()=>exportBackup());
 document.getElementById("share-backup").addEventListener("click",()=>exportBackup(true));
-document.getElementById("share-ntpure").addEventListener("click",async()=>{
-  try{if(await NTPureShare.url('https://ntpure.app/','NTPure')==='copied')setStatus('NTPure link copied to clipboard.');}
-  catch(err){setStatus(err.message,true);}
-});
 document.getElementById("choose-backup").addEventListener("click", () => { backupInput.value = ""; backupInput.click(); });
 function validateBackup(data) {
   if (!data || !["NTPure", "NTP-Am"].includes(data.app) || ![1,2,3].includes(data.backupVersion) || !Array.isArray(data.shortcuts) || (data.shortcuts.length<8||data.shortcuts.length>90)) throw new Error("This is not a valid NTPure or NTP-Am backup.");
   const validateSite = (site, allowFolder=true) => {
     if (site === null) return null;
-    if(allowFolder && site?.type === "folder" && typeof site.name === "string" && Array.isArray(site.items) && site.items.length<=24 && site.items.every(x=>x && x.type!=="folder")) return {type:"folder",name:site.name.slice(0,30),...NTPureGroups.id(site),items:site.items.map(x=>validateSite(x,false))};
+    if(allowFolder && site?.type === "folder" && typeof site.name === "string" && Array.isArray(site.items) && site.items.length<=24 && site.items.every(x=>x && x.type!=="folder")) return {type:"folder",name:site.name.slice(0,512),...NTPureGroups.id(site),items:site.items.map(x=>validateSite(x,false))};
     if (!site || typeof site.name !== "string" || typeof site.url !== "string") throw new Error("The backup contains an invalid shortcut.");
     const url = new URL(site.url);
     if (!["http:", "https:"].includes(url.protocol) || !url.hostname.includes(".")) throw new Error("The backup contains an invalid website address.");
@@ -209,11 +208,11 @@ async function restoreBackupData(data,ask=true){
       [WALLPAPER_KEY, restored.wallpaper ? JSON.stringify(restored.wallpaper) : null]];
     if (["light","dark"].includes(data.menuTheme)) changes.push(["ntpure-menu-theme", data.menuTheme]);
     if (typeof data.reduceVisualEffects === "boolean") changes.push(["ntpure-reduce-effects", String(data.reduceVisualEffects)]);
-    const previous=changes.map(([key])=>[key,localStorage.getItem(key)]);
-    commitNtpStorage(localStorage, changes);
+    const previous=changes.map(([key])=>[key,NTPureViewStore.storage.getItem(key)]);
+    commitNtpStorage(NTPureViewStore.storage, changes);
     if(restored.themes!==undefined){
       try{await NTPureThemes.replace(restored.themes);}catch(err){
-        try{commitNtpStorage(localStorage,previous);}catch{throw Error("Theme restore failed and settings rollback could not be completed.");}
+        try{commitNtpStorage(NTPureViewStore.storage,previous);}catch{throw Error("Theme restore failed and settings rollback could not be completed.");}
         throw Error("Theme restore failed. Previous configuration restored.");
       }
       try{await NTPureThemes.refresh();}catch{}
@@ -347,3 +346,9 @@ document.addEventListener("change",e=>{if(e.target.matches?.('input[type="range"
 
 // Only publish readiness after all core Settings handlers are installed.
 document.documentElement.dataset.ntpurePreferencesBound="true";
+
+if(NTPureViewStore.privateView){
+ const info=document.createElement('p');info.className='grid-layout-hint';info.setAttribute('role','status');
+ document.getElementById('page-general').prepend(info);
+ const sync=()=>{info.textContent=NTPureViewStore.message;};sync();window.addEventListener('ntpure-private-sync',sync);
+}

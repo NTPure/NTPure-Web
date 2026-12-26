@@ -156,7 +156,6 @@ html[data-ntpure-settings][data-ntpure-reduce-effects=true] .settings-pages deta
 html[data-ntpure-settings] body.panel-mode{padding-top:0;padding-bottom:2px}
 html[data-ntpure-settings] body.panel-mode .settings-tabs{margin-bottom:4px}
 html[data-ntpure-settings] body.panel-mode .settings-tabs button{padding-block:5px;min-height:42px}
-html[data-ntpure-settings] body.panel-mode footer{padding:0;line-height:14px}
-html[data-ntpure-settings] body.panel-mode footer::after{width:32px;height:32px;margin:0 auto}
+html[data-ntpure-settings] body.panel-mode footer{padding:6px 0 3px;line-height:15px}
+html[data-ntpure-settings] body.panel-mode footer img{width:36px;height:36px;margin:5px auto 0}
 html[data-ntpure-settings] body.panel-mode #status:empty{display:none}
-html[data-ntpure-settings] #share-ntpure-section{border:0!important;padding:0!important;margin:0 0 8px}

@@ -67,3 +67,7 @@ html[data-ntpure-menu-theme=light] #modal #tile-auto{accent-color:#2758a8}
 #shortcut-form .modal-actions:has(#share-shortcut:not([hidden])) button{flex:1 1 0;min-width:0;padding-inline:3px}
 
 #modal :is(#duplicate-shortcut,#share-shortcut)[hidden]{display:none!important}
+
+/* Grouped editor only: recover 12 CSS px without reducing touch targets. */
+#modal:has(#shortcut-group-wrap:not([hidden])) .modal-header{margin-bottom:19px}
+#modal:has(#shortcut-group-wrap:not([hidden])) .modal-actions{margin-top:19px}

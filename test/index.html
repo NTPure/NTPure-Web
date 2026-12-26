@@ -7,13 +7,13 @@
   <meta name="application-version" content="3.5.4">
   <link rel="canonical" href="https://ntpure.app/">
   <title>NTPure</title>
-  <link rel="stylesheet" href="style.css?v=353-6">
-  <link rel="stylesheet" href="shortcut-editor.css?v=354-1">
-  <link rel="stylesheet" href="menu-appearance.css?v=354-1"><link rel="stylesheet" href="menu-components.css?v=352-5">
-  <script src="menu-appearance.js?v=353-4" defer></script>
-  <script src="groups.js?v=352-1" defer></script><script src="preferences.js?v=352-1" defer></script>
-  <script src="storage-commit.js?v=352-1" defer></script>
-  <script src="share.js?v=354-1" defer></script><script src="script.js?v=354-1" defer></script>
+  <link rel="stylesheet" href="style.css?v=354-2">
+  <link rel="stylesheet" href="shortcut-editor.css?v=354-2">
+  <link rel="stylesheet" href="menu-appearance.css?v=354-2"><link rel="stylesheet" href="menu-components.css?v=354-2">
+  <script src="view-store.js?v=354-2" defer></script><script src="menu-appearance.js?v=354-2" defer></script>
+  <script src="groups.js?v=354-2" defer></script><script src="preferences.js?v=354-2" defer></script>
+  <script src="storage-commit.js?v=354-2" defer></script>
+  <script src="share.js?v=354-2" defer></script><script src="script.js?v=354-2" defer></script>
 </head>
 <body>
   <div id="wallpaper-layer" aria-hidden="true"></div>
@@ -33,9 +33,9 @@
   <section class="settings-sheet" id="settings-sheet" role="dialog" aria-modal="true" aria-label="NTPure settings" aria-hidden="true" inert>
     <div class="sheet-brand"><svg width="32" height="32" role="img" aria-label="NTPure" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160"><rect x="8" y="8" width="144" height="144" rx="32" fill="#080a0f"/><path d="M43 116 V44 H57 L103 98 V44 H118 V116 H103 L58 62 V116Z" fill="#fff"/><rect x="103" y="44" width="15" height="35" fill="#1755d1"/><circle cx="130" cy="116" r="5" fill="#1755d1"/></svg></div>
     <button class="sheet-close" id="close-settings" aria-label="Close settings">×</button>
-    <iframe id="settings-frame" data-recall-tabs="1" title="NTPure settings" data-src="settings.html?panel=1&v=354-1"></iframe>
+    <iframe id="settings-frame" data-recall-tabs="1" title="NTPure settings" data-src="settings.html?panel=1&v=354-2"></iframe>
   </section>
-  <script src="sheet.js?v=353-5" defer></script>
+  <script src="sheet.js?v=354-2" defer></script>
   <div class="modal-overlay" id="modal" hidden>
     <section class="modal" role="dialog"
       aria-modal="true" aria-labelledby="modal-title">
@@ -48,11 +48,11 @@
       <div id="add-type" class="add-type" hidden role="group" aria-label="Item type">
 <button type="button" id="type-shortcut" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>Shortcut</button>
 <button type="button" id="type-folder" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3 7V5h7l2 3h9v12H3z"/></svg>Folder</button></div>
-<form id="folder-create-form" hidden><label for="new-folder-name">Folder name</label><input id="new-folder-name" maxlength="30" required placeholder="Enter folder name"><p class="form-error" id="folder-create-error" role="status"></p><div class="modal-actions"><button type="button" class="cancel-button" id="folder-create-cancel">Cancel</button><button type="submit" class="save-button">Create folder</button></div></form>
+<form id="folder-create-form" hidden><label for="new-folder-name">Folder name</label><input id="new-folder-name" maxlength="512" required placeholder="Enter folder name"><p class="form-error" id="folder-create-error" role="status"></p><div class="modal-actions"><button type="button" class="cancel-button" id="folder-create-cancel">Cancel</button><button type="submit" class="save-button">Create folder</button></div></form>
 <form id="shortcut-form">
         <label for="site-name">Name</label>
         <input id="site-name" type="text"
-          placeholder="Enter name" maxlength="30" required>
+          placeholder="Enter name" maxlength="512" required>
 
         <label for="site-url">Website URL</label>
         <input id="site-url" type="text"

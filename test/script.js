@@ -214,14 +214,14 @@ document.getElementById('finish-editing').addEventListener('click', () => setEdi
 
 function loadSites() {
   try {
-    const raw=localStorage.getItem(STORAGE_KEY);
+    const raw=NTPureViewStore.storage.getItem(STORAGE_KEY);
     const saved=JSON.parse(raw);
     lastSitesRaw=raw;
     if(raw===null){allSites=Array(90).fill(null);sites=allSites.slice(activePage*18,activePage*18+18);return;}
 
     if (Array.isArray(saved) && saved.length >= 8 && saved.length <= 90) {
       const cleanSite = (site, allowFolder=true) => {
-        if(allowFolder && site?.type==="folder" && typeof site.name==="string" && Array.isArray(site.items)) return {type:"folder",name:site.name.slice(0,30),...NTPureGroups.id(site),items:site.items.slice(0,24).map(x=>cleanSite(x,false)).filter(Boolean)};
+        if(allowFolder && site?.type==="folder" && typeof site.name==="string" && Array.isArray(site.items)) return {type:"folder",name:site.name.slice(0,512),...NTPureGroups.id(site),items:site.items.slice(0,24).map(x=>cleanSite(x,false)).filter(Boolean)};
         if (!site || typeof site.name !== "string" ||
             typeof site.url !== "string") return null;
 
@@ -244,10 +244,10 @@ function loadSites() {
 function saveSites() {
   allSites.splice(activePage*18,18,...sites);
   const serialized = JSON.stringify(allSites);
-  const current=localStorage.getItem(STORAGE_KEY);
+  const current=NTPureViewStore.storage.getItem(STORAGE_KEY);
   if(current!==lastSitesRaw&&current!==serialized)throw Error("Shortcuts changed in another tab. Reopen the editor.");
   if(current!==serialized){
-    ntpWriteWithCacheRetry(localStorage,STORAGE_KEY,serialized);
+    ntpWriteWithCacheRetry(NTPureViewStore.storage,STORAGE_KEY,serialized);
     document.dispatchEvent(new Event('ntpure-shortcuts-saved'));
   }
   lastSitesRaw=serialized;
@@ -456,7 +456,7 @@ function storeCachedIcon(key,value){
 function trimIconCache(){
  while(iconCacheSizes.size>100||iconCacheSize>ICON_CACHE_LIMIT)removeCachedIcon(iconCacheSizes.keys().next().value);
 }
-try {const saved=JSON.parse(localStorage.getItem(ICON_CACHE_KEY)||'{}');for(const [key,value] of Object.entries(saved||{}))if(ntpIsImageData(value?.src,45000)&&Number.isFinite(value.score)){storeCachedIcon(key,value);trimIconCache();}}catch{}
+try {const saved=JSON.parse(NTPureViewStore.storage.getItem(ICON_CACHE_KEY)||'{}');for(const [key,value] of Object.entries(saved||{}))if(ntpIsImageData(value?.src,45000)&&Number.isFinite(value.score)){storeCachedIcon(key,value);trimIconCache();}}catch{}
 const iconJobs=new Map(), iconTokens=new WeakMap();
 const iconRetryAfter=new Map();
 function deferIconProbe(key){
@@ -468,7 +468,7 @@ let iconCacheTimer;
 function flushIconCache(){
  clearTimeout(iconCacheTimer);iconCacheTimer=null;
  while(true){
-  try{const data=JSON.stringify(iconCache);if(localStorage.getItem(ICON_CACHE_KEY)!==data)localStorage.setItem(ICON_CACHE_KEY,data);return;}
+  try{const data=JSON.stringify(iconCache);if(NTPureViewStore.storage.getItem(ICON_CACHE_KEY)!==data)NTPureViewStore.storage.setItem(ICON_CACHE_KEY,data);return;}
   catch(e){
    if(e?.name!=='QuotaExceededError'&&e?.name!=='NS_ERROR_DOM_QUOTA_REACHED'&&e?.code!==22&&e?.code!==1014)return;
    if(!iconCacheSizes.size)return;
@@ -989,7 +989,7 @@ let preferences = { showClock: true, gridColumns: 4, gridRows: 2, gridBottomPosi
 function loadPreferences() {
   const oldLayout = `${preferences.layoutStyle}|${JSON.stringify(preferences.groups)}|${activePage}|${preferences.gridColumns}|${preferences.gridRows}|${preferences.iconStyle}`;
   let saved = {};
-  try { saved = JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {}; } catch {}
+  try { saved = JSON.parse(NTPureViewStore.storage.getItem(SETTINGS_KEY)) || {}; } catch {}
   Object.assign(preferences, normalizeNtpPreferences(saved));
   if(preferences.layoutStyle!=="grouped"&&activePage>=preferences.pageCount){activePage=0;sites=allSites.slice(0,18);}
   applyClockVisibility();
@@ -1055,7 +1055,7 @@ document.addEventListener("visibilitychange", scheduleClock);
 // Render the wallpaper as a genuine image, independently of CSS background painting.
 const WALLPAPER_KEY = "ntp-am-wallpaper-v1";
 let lastWallpaperRaw, lastWallpaperValue={};
-function readWallpaper(){try{const raw=localStorage.getItem(WALLPAPER_KEY);if(raw!==lastWallpaperRaw){lastWallpaperValue=JSON.parse(raw)||{};lastWallpaperRaw=raw;}return lastWallpaperValue;}catch{return {};}}
+function readWallpaper(){try{const raw=NTPureViewStore.storage.getItem(WALLPAPER_KEY);if(raw!==lastWallpaperRaw){lastWallpaperValue=JSON.parse(raw)||{};lastWallpaperRaw=raw;}return lastWallpaperValue;}catch{return {};}}
 function applyWallpaper(preview = null) {
   const layer = document.getElementById("wallpaper-layer");
   if (!layer) return;
@@ -1105,7 +1105,7 @@ window.addEventListener("storage", event => {
   }
   if ((event.key === WALLPAPER_KEY||event.key===null)&&document.getElementById("wall-adjust").hidden) applyWallpaper();
   if (event.key === SETTINGS_KEY||event.key===null) {
-    let saved={};try{saved=JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}');}catch{}
+    let saved={};try{saved=JSON.parse(NTPureViewStore.storage.getItem(SETTINGS_KEY)||'{}');}catch{}
     const next=normalizeNtpPreferences(saved);
     if(['layoutStyle','pageCount','gridColumns','gridRows'].some(k=>next[k]!==preferences[k])||JSON.stringify(next.groups)!==JSON.stringify(preferences.groups)){
       const editing=!modal.hidden||!document.getElementById('folder-overlay').hidden;
@@ -1199,7 +1199,7 @@ function paintWallpaperCrop(photo,p){
   try{
    const saved=readWallpaper();
    if(image!==null)ntpCheckImageData(image);
-   pendingImage=image;wallpaperRevision=localStorage.getItem(WALLPAPER_KEY);cropRevision=[preferences.wallZoom,preferences.wallX,preferences.wallY];
+   pendingImage=image;wallpaperRevision=NTPureViewStore.storage.getItem(WALLPAPER_KEY);cropRevision=[preferences.wallZoom,preferences.wallX,preferences.wallY];
    draftDarkness=clamp(Number(saved.darkness??35)||0,0,90);
    applyWallpaper(image===null?null:{image,darkness:draftDarkness});
    const img=photo();if(!img?.getAttribute('src'))throw Error('No wallpaper');
@@ -1226,7 +1226,7 @@ function paintWallpaperCrop(photo,p){
  }
  // Write the original image first; downsample only if the browser quota rejects it.
  function persistNewWallpaper(wallpaper){
-  try{ntpWriteWithCacheRetry(localStorage,WALLPAPER_KEY,JSON.stringify(wallpaper));return;}catch{}
+  try{ntpWriteWithCacheRetry(NTPureViewStore.storage,WALLPAPER_KEY,JSON.stringify(wallpaper));return;}catch{}
   const img=photo();
   for(const max of [1920,1280,960,640]){
    const ratio=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));
@@ -1236,7 +1236,7 @@ function paintWallpaperCrop(photo,p){
    ctx.drawImage(img,0,0,canvas.width,canvas.height);
    resized=canvas.toDataURL('image/jpeg',0.85);}finally{canvas.width=canvas.height=0;}
    if(!resized.startsWith('data:image/jpeg;base64,'))break;
-   try{ntpWriteWithCacheRetry(localStorage,WALLPAPER_KEY,JSON.stringify({...wallpaper,image:resized}));return;}catch{}
+   try{ntpWriteWithCacheRetry(NTPureViewStore.storage,WALLPAPER_KEY,JSON.stringify({...wallpaper,image:resized}));return;}catch{}
   }
   throw Error('Not enough storage for wallpaper');
  }
@@ -1246,14 +1246,14 @@ function paintWallpaperCrop(photo,p){
  document.getElementById('wall-save').onclick=()=>{
   if(!draft)return;
   try{
-   const raw=localStorage.getItem(SETTINGS_KEY),saved=JSON.parse(raw||'{}'),wallpaper=readWallpaper();
+   const raw=NTPureViewStore.storage.getItem(SETTINGS_KEY),saved=JSON.parse(raw||'{}'),wallpaper=readWallpaper();
    if(pendingImage===null&&!wallpaper.image)throw Error('Wallpaper unavailable');
    const current = normalizeNtpPreferences(saved);
-   if(localStorage.getItem(WALLPAPER_KEY)!==wallpaperRevision||[current.wallZoom,current.wallX,current.wallY].some((v,i)=>v!==cropRevision[i]))throw Error('Wallpaper changed in another tab. Cancel and reopen adjustment.');
+   if(NTPureViewStore.storage.getItem(WALLPAPER_KEY)!==wallpaperRevision||[current.wallZoom,current.wallX,current.wallY].some((v,i)=>v!==cropRevision[i]))throw Error('Wallpaper changed in another tab. Cancel and reopen adjustment.');
    const cropChanged = Object.keys(draft).some(key => current[key] !== draft[key]);
-   if(cropChanged)ntpWriteWithCacheRetry(localStorage,SETTINGS_KEY,JSON.stringify({...saved,...draft}));
-   try{if(pendingImage!==null)persistNewWallpaper({image:pendingImage,darkness:draftDarkness});else if(Number(wallpaper.darkness??35)!==draftDarkness)ntpWriteWithCacheRetry(localStorage,WALLPAPER_KEY,JSON.stringify({...wallpaper,darkness:draftDarkness}));}
-   catch(e){if(cropChanged){if(raw===null)localStorage.removeItem(SETTINGS_KEY);else localStorage.setItem(SETTINGS_KEY,raw);}throw e;}
+   if(cropChanged)ntpWriteWithCacheRetry(NTPureViewStore.storage,SETTINGS_KEY,JSON.stringify({...saved,...draft}));
+   try{if(pendingImage!==null)persistNewWallpaper({image:pendingImage,darkness:draftDarkness});else if(Number(wallpaper.darkness??35)!==draftDarkness)ntpWriteWithCacheRetry(NTPureViewStore.storage,WALLPAPER_KEY,JSON.stringify({...wallpaper,darkness:draftDarkness}));}
+   catch(e){if(cropChanged){if(raw===null)NTPureViewStore.storage.removeItem(SETTINGS_KEY);else NTPureViewStore.storage.setItem(SETTINGS_KEY,raw);}throw e;}
    Object.assign(preferences,draft);close(true);
   }catch(err){document.getElementById('wall-adjust-error').textContent=err?.message?.startsWith('Wallpaper changed')?err.message:'Unable to save wallpaper adjustment.';}
  };
