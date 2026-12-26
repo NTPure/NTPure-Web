@@ -173,7 +173,8 @@ iconUpload.addEventListener("change", async () => {
 
 let sites = Array(TOTAL_SLOTS).fill(null);
 let allSites=Array(90).fill(null), activePage=0, lastSitesRaw=null;
-let editingIndex = null;
+let editingIndex = null, duplicatingShortcut = false, duplicateGroupId;
+const duplicateButton=document.getElementById("duplicate-shortcut"),shareButton=document.getElementById("share-shortcut");
 let editMode = false;
 
 
@@ -287,7 +288,7 @@ function openGroupedItem(absolute, group="general") {
   openModal(absolute%18);
 }
 function openModal(index = null) {
-  editingIndex = index;iconUploadRevision++;
+  editingIndex = index;duplicatingShortcut=false;duplicateGroupId=undefined;iconUploadRevision++;
   error.textContent = "";
 
   const site = index === null ? null : sites[index];
@@ -302,6 +303,7 @@ function openModal(index = null) {
   urlInput.value = site ? site.url : "";
 
   removeButton.hidden = !site;
+  duplicateButton.hidden=shareButton.hidden=!site;
   tileAuto.checked=!site?.tileColor; tileColor.value=site?.tileColor||"#25262b"; tileColor.disabled=tileAuto.checked;
   document.querySelector(".adaptive-editor").hidden=preferences.iconStyle!=="adaptive";
   uploadedIcon = site?.iconData || "";
@@ -342,7 +344,7 @@ function closeModal() {
   modal.hidden = true;
   form.reset();
   error.textContent = "";
-  editingIndex = null;leaveNtpLayer(modal);
+  editingIndex = null;duplicatingShortcut=false;duplicateGroupId=undefined;leaveNtpLayer(modal);
 }
 
 document.getElementById("close-modal")
@@ -351,6 +353,25 @@ document.getElementById("close-modal")
 document.getElementById("cancel-modal")
   .addEventListener("click", closeModal);
 
+duplicateButton.addEventListener('click',()=>{
+  if(editingIndex===null||!sites[editingIndex]||findFreeShortcut()<0){
+    error.textContent='No available shortcut slots. Free a slot before duplicating.';return;
+  }
+  // Keep the existing editor draft and image preview. No storage write until Save.
+  duplicateGroupId=sites[editingIndex].groupId;editingIndex=null;duplicatingShortcut=true;title.textContent='Add shortcut';
+  removeButton.hidden=duplicateButton.hidden=shareButton.hidden=true;
+  error.textContent='';document.getElementById('close-modal').focus({preventScroll:true});
+});
+shareButton.addEventListener('click',async()=>{
+  const saved=editingIndex===null?null:sites[editingIndex];
+  if(!saved||shareButton.disabled)return;
+  shareButton.disabled=true;
+  try{
+    const result=await NTPureShare.url(saved.url,saved.name);
+    if(result==='copied'&&!modal.hidden)error.textContent='Link copied to clipboard.';
+  }catch(err){if(!modal.hidden)error.textContent=err.message;}
+  finally{shareButton.disabled=false;}
+});
 modal.addEventListener("click", event => {
   if (event.target === modal) closeModal();
 });
@@ -377,7 +398,10 @@ form.addEventListener("submit", event => {
     return;
   }
 
-  const index = editingIndex !== null
+  const duplicateSlot=duplicatingShortcut?findFreeShortcut():-1;
+  if(duplicatingShortcut&&duplicateSlot<0){error.textContent='All shortcut slots are full.';return;}
+  const oldPage=activePage;
+  const index = duplicatingShortcut?duplicateSlot%18:editingIndex !== null
     ? editingIndex
     : sites.findIndex((site, i) => i < preferences.gridColumns * preferences.gridRows && site === null);
 
@@ -393,10 +417,11 @@ form.addEventListener("submit", event => {
   }
   if (iconSource.value === "legacy" && legacyIcon) custom={iconUrl:legacyIcon};
   if(providerChoices.includes(iconSource.value)) custom={iconSource:iconSource.value};
-  const groupId=preferences.layoutStyle==="grouped"?document.getElementById("shortcut-group").value:sites[index]?.groupId;
+  if(duplicatingShortcut){activePage=Math.floor(duplicateSlot/18);sites=allSites.slice(activePage*18,activePage*18+18);}
+  const groupId=preferences.layoutStyle==="grouped"?document.getElementById("shortcut-group").value:duplicatingShortcut?duplicateGroupId:sites[index]?.groupId;
   const previous=sites[index];
   sites[index] = { name, url, ...custom, ...(!tileAuto.checked?{tileColor:tileColor.value}:{}), ...NTPureGroups.id({groupId}) };
-  try{saveSites();}catch(err){sites[index]=previous;allSites.splice(activePage*18,18,...sites);error.textContent=err?.message?.startsWith("Shortcuts changed")?err.message:"Unable to save shortcut. Storage may be full.";return;}
+  try{saveSites();}catch(err){sites[index]=previous;allSites.splice(activePage*18,18,...sites);activePage=oldPage;sites=allSites.slice(activePage*18,activePage*18+18);error.textContent=err?.message?.startsWith("Shortcuts changed")?err.message:"Unable to save shortcut. Storage may be full.";return;}
   render();
   closeModal();
 });

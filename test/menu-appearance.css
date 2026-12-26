@@ -144,3 +144,19 @@ body.grouped-layout #folder-overlay .folder-panel{max-width:340px;padding:23px}
 @media(min-width:700px) and (min-height:500px){
  body.grouped-layout #folder-overlay .folder-panel{max-width:min(84vw,520px);padding:28px}
 }
+
+/* Single bordered disclosure card, using the existing dark and light menu palette. */
+html[data-ntpure-settings]{--disclosure-bg:#101827;--disclosure-border:#34558c;--disclosure-divider:#344c70}
+html[data-ntpure-settings][data-ntpure-menu-theme=light]{--disclosure-bg:var(--menu-panel);--disclosure-border:var(--menu-line);--disclosure-divider:var(--menu-line)}
+html[data-ntpure-settings] .settings-pages details.grid-layout-details{border:1px solid var(--disclosure-border)!important;background:var(--disclosure-bg)!important;border-radius:10px}
+html[data-ntpure-settings] .settings-pages details.grid-layout-details>summary{border:0!important;background:transparent!important;border-radius:9px}
+html[data-ntpure-settings] .settings-pages details.grid-layout-details[open]>summary{border-bottom:1px solid var(--disclosure-divider)!important;border-radius:9px 9px 0 0}
+html[data-ntpure-settings] .settings-pages details.grid-layout-details[open]>.grid-inner{border:0!important;background:transparent!important;border-radius:0 0 9px 9px;padding:10px 12px 12px}
+html[data-ntpure-settings][data-ntpure-reduce-effects=true] .settings-pages details.grid-layout-details{background:var(--reduced-field)!important}
+html[data-ntpure-settings] body.panel-mode{padding-top:0;padding-bottom:2px}
+html[data-ntpure-settings] body.panel-mode .settings-tabs{margin-bottom:4px}
+html[data-ntpure-settings] body.panel-mode .settings-tabs button{padding-block:5px;min-height:42px}
+html[data-ntpure-settings] body.panel-mode footer{padding:0;line-height:14px}
+html[data-ntpure-settings] body.panel-mode footer::after{width:32px;height:32px;margin:0 auto}
+html[data-ntpure-settings] body.panel-mode #status:empty{display:none}
+html[data-ntpure-settings] #share-ntpure-section{border:0!important;padding:0!important;margin:0 0 8px}

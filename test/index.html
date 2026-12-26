@@ -4,16 +4,16 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#000000">
-  <meta name="application-version" content="3.5.3">
+  <meta name="application-version" content="3.5.4">
   <link rel="canonical" href="https://ntpure.app/">
   <title>NTPure</title>
   <link rel="stylesheet" href="style.css?v=353-6">
-  <link rel="stylesheet" href="shortcut-editor.css?v=352-1">
-  <link rel="stylesheet" href="menu-appearance.css?v=353-4"><link rel="stylesheet" href="menu-components.css?v=352-5">
+  <link rel="stylesheet" href="shortcut-editor.css?v=354-1">
+  <link rel="stylesheet" href="menu-appearance.css?v=354-1"><link rel="stylesheet" href="menu-components.css?v=352-5">
   <script src="menu-appearance.js?v=353-4" defer></script>
   <script src="groups.js?v=352-1" defer></script><script src="preferences.js?v=352-1" defer></script>
   <script src="storage-commit.js?v=352-1" defer></script>
-  <script src="script.js?v=353-5" defer></script>
+  <script src="share.js?v=354-1" defer></script><script src="script.js?v=354-1" defer></script>
 </head>
 <body>
   <div id="wallpaper-layer" aria-hidden="true"></div>
@@ -33,7 +33,7 @@
   <section class="settings-sheet" id="settings-sheet" role="dialog" aria-modal="true" aria-label="NTPure settings" aria-hidden="true" inert>
     <div class="sheet-brand"><svg width="32" height="32" role="img" aria-label="NTPure" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160"><rect x="8" y="8" width="144" height="144" rx="32" fill="#080a0f"/><path d="M43 116 V44 H57 L103 98 V44 H118 V116 H103 L58 62 V116Z" fill="#fff"/><rect x="103" y="44" width="15" height="35" fill="#1755d1"/><circle cx="130" cy="116" r="5" fill="#1755d1"/></svg></div>
     <button class="sheet-close" id="close-settings" aria-label="Close settings">×</button>
-    <iframe id="settings-frame" data-recall-tabs="1" title="NTPure settings" data-src="settings.html?panel=1&v=353-5"></iframe>
+    <iframe id="settings-frame" data-recall-tabs="1" title="NTPure settings" data-src="settings.html?panel=1&v=354-1"></iframe>
   </section>
   <script src="sheet.js?v=353-5" defer></script>
   <div class="modal-overlay" id="modal" hidden>
@@ -42,8 +42,7 @@
 
       <div class="modal-header">
         <h2 id="modal-title">Add shortcut</h2>
-        <button class="close-button" id="close-modal"
-          aria-label="Close">×</button>
+        <div class="editor-header-actions"><button type="button" class="close-button" id="duplicate-shortcut" aria-label="Duplicate shortcut" title="Duplicate shortcut" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button><button class="close-button" id="close-modal" aria-label="Close">×</button></div>
       </div>
 
       <div id="add-type" class="add-type" hidden role="group" aria-label="Item type">
@@ -87,6 +86,7 @@
             id="remove-shortcut" hidden>Remove</button>
           <button type="button" class="cancel-button"
             id="cancel-modal">Cancel</button>
+          <button type="button" class="cancel-button" id="share-shortcut" hidden>Share</button>
           <button type="submit" class="save-button">Save</button>
         </div>
       </form>

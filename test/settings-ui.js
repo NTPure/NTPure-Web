@@ -76,6 +76,16 @@ document.addEventListener('DOMContentLoaded', () => {
     region.addEventListener('touchcancel',()=>{start=null;},{passive:true});
     region.addEventListener('touchend',finish,{passive:false});
   }
+  // Only actual clicks on collapsed native disclosures trigger auto-scroll.
+  area.addEventListener('click',e=>{
+    const summary=e.target.closest('summary'),details=summary?.parentElement;
+    if(!e.isTrusted||!details||details.open||!details.matches('details'))return;
+    requestAnimationFrame(()=>{if(details.open)NTPureReveal(details,summary,document.body.classList.contains('panel-mode')?area:null);});
+  });
+  area.addEventListener('ntpure-reveal-expanded',e=>{
+    const panel=e.target;
+    if(panel.matches('details[open],section.backup')&&!panel.closest('[hidden]'))NTPureReveal(panel,panel.firstElementChild,document.body.classList.contains('panel-mode')?area:null);
+  });
   show(active,false);
   document.documentElement.dataset.ntpureTabsBound="true";
   document.documentElement.dataset.ntpureRecallTabs="1";

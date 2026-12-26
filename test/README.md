@@ -4,40 +4,73 @@
 
 *Designed to fit in the palm of your hand.*
 
-NTPure is a customisable new tab page for people who prefer a clean, uncomplicated browsing experience. Designed for phones first, it also adapts to tablets and larger screens. Keep your favourite websites within reach, make the page your own and, with the optional NTPure-Recall, find your way back to pages you've recently visited.
+NTPure is a customisable new tab page for people who prefer a clean, uncomplicated browsing experience. Designed for phones first, it also adapts to tablets and larger screens.
+
+Keep your favourite websites within reach, make the page your own and, with the optional NTPure-Recall, find your way back to pages you've recently visited.
 
 No extra search bar or unnecessary widgets. Just your shortcuts and the features you choose.
 
-**[Open NTPure.app](https://ntpure.app/)** — the official home of NTPure.
+**[NTPure.app](https://ntpure.app/)** — the official home of NTPure.
 
-With extension 3.5.1, new tabs default to NTPure.app. You can also choose a custom HTTP or HTTPS address.
+Current version: **3.5.4**
+
+> [!WARNING]
+> **Using the old Slim5hady68 address? Back up before updating.**
+>
+> Since version 3.5.1, the former built-in address automatically migrates to NTPure.app. Shortcuts, wallpapers, themes and preferences remain associated with the original website address and must be transferred using a backup.
+>
+> Existing valid custom URLs are preserved.
+>
+> If the old page is still open, keep that tab open and don't refresh it. Export your backup from **Settings → Shortcuts → Backup & restore** before updating.
+
+## What's new in 3.5.4
+
+- Duplicate an existing shortcut and edit the independent copy before saving.
+- Share shortcut and individual Recall URLs, backups, and NTPure itself.
+- Confirm removal of individual Recall pages without deleting browser history.
+- Consistent menu disclosure styling, compact header/footer spacing and automatic scrolling on expansion.
+
+### Using NTPure in incognito
+
+Chromium-based browsers may display their standard incognito page when opening a new private tab. In Bare Browser, tap Home to access NTPure when configured as the homepage. Recall is disabled during incognito browsing to protect your privacy. Normal-mode configuration remains separate until safe synchronisation is available.
+
+## What's new in 3.5.3
+
+- **Unified menus** — General, Shortcuts and Recall now share a consistent menu layout, with swipe navigation between them.
+- **Simplified settings** — Related controls are grouped into expandable sections for a cleaner, more organised experience.
+- **Improved Recall filtering** — Saved shortcut addresses are excluded from new automatic Recall entries, while deeper pages remain eligible and pinned pages are preserved.
+- **Recall backup and restore** — Optionally include all eligible Recall data or pinned pages only, including saved reading positions.
+- **Improved reading-position restoration** — Existing saved positions remain available even when a page subsequently becomes a shortcut.
+- **Performance and stability** — Improved resource management, menu responsiveness and compatibility across phones and tablets.
 
 ## Make it yours
 
-- **Shortcuts:** Choose a grid with 4–6 columns, 1–3 rows and up to five swipeable pages, or organise your websites into labelled groups. Adjust spacing and vertical position, use folders and rearrange shortcuts by dragging them.
-- **Icons:** Choose Floating icons, Smoked Crystal or Full Tiles. Adjust their size, hide labels, choose a favicon source or upload your own artwork. Smoked Crystal features a custom rim colour and adjustable smoke intensity.
-- **Appearance:** Set a background colour or wallpaper with live zoom, positioning and dimming. Add an optional clock and date, customise the settings icon and save your favourite appearances as themes.
-- **Menus:** Choose light or dark independently of the home screen, with an option to reduce blur, glare and motion.
+- **Shortcuts:** Choose a grid with 4–6 columns, 1–3 rows and up to five swipeable pages, or organise your websites into labelled groups. Adjust spacing and vertical position, create folders and rearrange shortcuts.
+- **Icons:** Choose Floating Icons, Smoked Crystal or Full Tiles. Adjust icon sizes, hide labels, choose a favicon source or upload custom artwork. Smoked Crystal features a custom rim colour and adjustable smoke intensity.
+- **Appearance:** Set a background colour or wallpaper with zoom, positioning and dimming. Add an optional clock and date, customise the settings icon and save your favourite appearances as themes.
+- **Menus:** Choose light or dark independently of the home screen, with an option to reduce visual effects.
 
 ## Screenshots
 
-<p align="center">
-  <a href="https://raw.githubusercontent.com/NTPure/NTPure/main/images/readme-331-recall.webp"><img src="https://raw.githubusercontent.com/NTPure/NTPure/main/images/readme-331-recall.webp" alt="Recall with the page actions menu open" width="48%"></a>
-  <a href="https://raw.githubusercontent.com/NTPure/NTPure/main/images/readme-331-general.webp"><img src="https://raw.githubusercontent.com/NTPure/NTPure/main/images/readme-331-general.webp" alt="General settings in light mode" width="48%"></a>
-</p>
-<p align="center"><sub>NTPure-Recall · General settings (light)</sub></p>
+General, Shortcuts, Recall and Add to grid show NTPure 3.5.3. The remaining screenshots illustrate features from earlier versions.
 
 <p align="center">
-  <a href="https://raw.githubusercontent.com/NTPure/NTPure/main/images/readme-331-standard-grid.webp"><img src="https://raw.githubusercontent.com/NTPure/NTPure/main/images/readme-331-standard-grid.webp" alt="Standard grid settings in dark mode" width="48%"></a>
-  <a href="https://raw.githubusercontent.com/NTPure/NTPure/main/images/readme-331-grouped-grid.webp"><img src="https://raw.githubusercontent.com/NTPure/NTPure/main/images/readme-331-grouped-grid.webp" alt="Grouped shortcuts" width="48%"></a>
+  <a href="https://raw.githubusercontent.com/NTPure/NTPure/main/images/readme-353-general.webp"><img src="https://raw.githubusercontent.com/NTPure/NTPure/main/images/readme-353-general.webp" alt="General settings in dark mode" width="48%"></a>
+  <a href="https://raw.githubusercontent.com/NTPure/NTPure/main/images/readme-353-shortcuts.webp"><img src="https://raw.githubusercontent.com/NTPure/NTPure/main/images/readme-353-shortcuts.webp" alt="Shortcuts settings and optional Recall backup in light mode" width="48%"></a>
 </p>
-<p align="center"><sub>Standard grid (dark) · Grouped shortcuts (light)</sub></p>
+<p align="center"><sub>General settings (dark) · Shortcuts and backup (light)</sub></p>
 
 <p align="center">
-  <a href="https://raw.githubusercontent.com/NTPure/NTPure/main/images/readme-331-editor.webp"><img src="https://raw.githubusercontent.com/NTPure/NTPure/main/images/readme-331-editor.webp" alt="Shortcut editor" width="48%"></a>
+  <a href="https://raw.githubusercontent.com/NTPure/NTPure/main/images/readme-353-recall.webp"><img src="https://raw.githubusercontent.com/NTPure/NTPure/main/images/readme-353-recall.webp" alt="Recall tab in dark mode with saved reading positions" width="48%"></a>
+  <a href="https://raw.githubusercontent.com/NTPure/NTPure/main/images/readme-331-grouped-grid.webp"><img src="https://raw.githubusercontent.com/NTPure/NTPure/main/images/readme-331-grouped-grid.webp" alt="Grouped shortcut settings in light mode" width="48%"></a>
+</p>
+<p align="center"><sub>Recall (dark) · Grouped shortcuts (light)</sub></p>
+
+<p align="center">
+  <a href="https://raw.githubusercontent.com/NTPure/NTPure/main/images/readme-353-add-to-grid.webp"><img src="https://raw.githubusercontent.com/NTPure/NTPure/main/images/readme-353-add-to-grid.webp" alt="Add to grid panel for shortcuts and folders in light mode" width="48%"></a>
   <a href="https://raw.githubusercontent.com/NTPure/NTPure/main/images/readme-icon-styles.webp"><img src="https://raw.githubusercontent.com/NTPure/NTPure/main/images/readme-icon-styles.webp" alt="NTPure's three icon styles" width="48%"></a>
 </p>
-<p align="center"><sub>Shortcut editor · Three icon styles</sub></p>
+<p align="center"><sub>Add to grid (light) · Icon styles</sub></p>
 
 ## <img src="https://raw.githubusercontent.com/NTPure/NTPure/main/images/ntpure-recall-logo.png" alt="" width="28" height="28"> NTPure-Recall
 
@@ -45,70 +78,109 @@ With extension 3.5.1, new tabs default to NTPure.app. You can also choose a cust
 
 Recall is an optional extension feature for finding an article you were reading, a product you were comparing or a page you closed earlier.
 
-- Remembers up to 200 recent non-home pages for 14 days, with related pages grouped by website and the most recent shown first.
-- Pin important pages indefinitely, save them as shortcuts or remove individual entries or clear unpinned pages from a website group without affecting browser history. Pins have no timed expiry and remain until unpinned, removed, excluded for privacy or Recall data is cleared.
-- Cleaner titles and descriptions help distinguish pages; common tracking-only URL duplicates are consolidated.
-- Return to an existing matching tab or reopen a closed page.
-- Optional reading-position memory saves your place and can identify selected product colours and sizes on supported websites.
+- Remembers up to 200 recently visited pages for 14 days.
+- Groups related pages by website.
+- Pins important pages indefinitely, subject to privacy exclusions and data removal.
+- Saves pages as shortcuts.
+- Removes individual entries or groups of unpinned pages without affecting browser history.
+- Consolidates common tracking-only URL duplicates.
+- Returns to an existing matching tab or reopens a closed page.
+- Optional reading-position memory and product colour and size recognition on supported websites.
 
-Enable Recall in **Settings → General → Optional features**. Quick Access lets you choose whether the N icon opens a compact menu or Recall directly. With Recall disabled, it opens Settings.
+Enable Recall in **Settings → General → Recall settings**.
 
-Reading-position memory requires additional website access. Restoration depends on browser and website support, particularly on dynamic pages. Product selections can only be restored when represented in the URL. Basic Recall works without this additional permission.
+Quick Access lets you choose whether the NTPure N opens a compact menu or Recall directly. With Recall disabled, it opens Settings.
+
+Reading-position memory requires additional website access. Restoration depends on browser and website support. Product selections can only be restored when represented in the URL. Basic Recall works without additional permission.
 
 ## Getting started
 
-**Using a custom new tab URL**
+### Using a custom new tab URL
 
-If your browser supports this option, enter:
+If your browser supports custom new tab addresses, enter:
 
 `https://ntpure.app/`
 
-Save and open a new tab. A homepage setting alone will not replace your new tab page.
+Save your selection and open a new tab.
 
-**Using the NTPure extension**
+### Using the NTPure extension
 
-For browsers without a suitable new tab URL setting, or to use Recall:
+- **[Chrome Web Store](https://chromewebstore.google.com/detail/ntpure/kalebconapppcieophekdlabfacbjfid)** — official installation.
+- **[Download CRX](https://ntpure.app/download)** — for compatible browsers such as BareBrowser.
+- **[GitHub releases](https://github.com/NTPure/NTPure/releases)** — source code, release notes and release packages.
 
-1. [Download the Chrome Web Store CRX](https://ntpure.app/download).
-2. Install it through a browser that supports direct CRX installation, such as BareBrowser on Android.
-3. Disable any other new tab override. In the extension menu, choose **New Tab Page URL → NTPure.app** or **Custom**. Save any changes and open a new tab.
+Disable any conflicting new tab extension. From the NTPure extension menu, select **NTPure.app** or **Custom URL**.
 
-Standard Chrome may restrict direct CRX installation. Most website updates do not require an extension update.
+Standard Chrome may restrict direct CRX installation.
 
-**Chrome Web Store edition:** The direct download above and the Web Store listing use the same ID. [Install NTPure from the Chrome Web Store](https://chromewebstore.google.com/detail/ntpure/kalebconapppcieophekdlabfacbjfid). Please note that the Web Store edition has a **different extension ID** from the separately signed GitHub CRX edition. They are separate installations: the Web Store edition will not update or replace an existing GitHub installation, and the GitHub edition will not update through the Web Store. They can be installed separately, but extension data is kept separately too. If you switch editions, export your shortcuts and settings backup before removing the old installation. **Recall history and pins are tied to the original extension ID and cannot be transferred automatically.**
+### Updating and extension compatibility
 
-**Updating:** Update in place using the same distribution channel. Valid Custom URLs stay selected. Previous built-in destinations switch to NTPure.app. Uninstalling or downgrading may erase Recall data.
+The official Chrome Web Store extension and the Google-signed CRX distributed through GitHub now share the same extension identity.
 
-**Moving to NTPure.app:** Website storage is separate for each domain. Before switching, export a backup on the previous site under **Settings → Shortcuts → Backup & restore**. Back up any existing NTPure.app configuration before restoring there. Recall stays with the same extension ID.
+The earlier independently signed GitHub extension has a different identity.
 
-Custom sites receive no NTPure integration. The toolbar opens Settings, Shortcuts and Recall on NTPure.app.
+Install updates over your existing installation using the same extension identity wherever possible. Uninstalling or switching between different identities may result in the loss of Recall data.
 
-[Extension source and releases](https://github.com/NTPure/NTPure/releases)
+Website backups can transfer shortcuts, folders, wallpapers, themes and preferences between installations. Recall does not transfer automatically between extension identities. With compatible versions on both devices, include Recall in a backup before switching and restore it on the destination.
 
-## A few useful tips
+If the original website is unavailable, use an existing backup where possible. Otherwise, retain its browser storage in case access is restored.
 
-- Tap a shortcut to open it. Hold it to edit its name, link, icon or group. For a saved upload, choose **Change image** to replace it. Tap **+** to add a shortcut or folder.
-- Choose **Settings → Shortcuts → Organise Shortcuts**. Hold until the blue ring appears, then drag and release to move or swap. Pause over another shortcut until the ring turns green to create a folder or add to one. In Grouped, drop onto another group’s **+** to move there.
-- A tap still opens the site. Organise mode lasts for the current page until you choose **Done**. A new page starts in normal mode. To manage a folder, open it and choose **Manage folder**.
-- Switch between Standard grid and Grouped shortcuts in **Settings → Shortcuts → Shortcut Grid Layout**. Your original grid positions are preserved.
-- Fewer rows or pages hide extra shortcuts rather than deleting them.
-- Use **Settings → General → Themes** to save and switch between appearances. These are separate from your full configuration backups.
+## Editing and organising shortcuts
+
+- Tap **+** to add a shortcut or folder.
+- Tap an existing shortcut to open its website.
+- Press and hold a shortcut to open its editor.
+
+### Organise Shortcuts
+
+1. Open **Settings → Shortcuts → Organise Shortcuts**.
+2. **Hold & drag to rearrange.**
+3. Drag shortcuts to rearrange them or create folders.
+4. Tap **Done** to return to normal operation.
+
+Organise mode is retained when returning from a website or refreshing the page. Fresh tabs open in normal mode.
+
+Switching between Standard and Grouped layouts preserves your original grid positions. Reducing rows or pages hides additional shortcuts rather than deleting them.
 
 ## Backup and privacy
 
-Export a JSON backup from **Settings → Shortcuts** to keep your shortcuts, folders, layouts, images, preferences and saved themes safe. Restoring replaces your current configuration, so keep a backup before clearing site data or changing browsers. Backups are limited to 64 MiB; wallpaper images to 50 megapixels and shortcut uploads to 16 megapixels before resizing.
+Export a JSON backup from **Settings → Shortcuts → Backup & restore** to keep your shortcuts, folders, layouts, wallpapers, icons, preferences and saved themes safe.
 
-Your settings and Recall data are stored locally, not uploaded to GitHub. Recall is off by default. For privacy, Recall is unavailable in Incognito tabs. Pages visited in Incognito are never recorded or saved to Recall. Recall also skips common sensitive URLs, including login, payment and account verification pages, including common hash-based routes. No filter can identify every private page. Turning off Recall clears its saved data; Recall history and reading positions are not included in website backups.
+Restoring a backup replaces your current website configuration. Older configuration-only backups still work.
 
-Favicons may be requested from Kiwi, Google or the shortcut website. See the [privacy policy](PRIVACY.md) for permission and data-handling details.
+With Recall enabled in a normal tab, tick **Include Recall** and choose **Pinned pages only** or **All Recall data** to include saved pages and available reading positions. Restored Recall entries merge with eligible existing records. Restore can enable Recall after confirmation. Reading-position permissions must be granted separately. The JSON file is unencrypted and may contain private page titles and addresses. Keep it secure.
+
+- Backups are limited to 64 MiB.
+- Wallpaper images are limited to 50 megapixels and shortcut uploads to 16 megapixels before resizing.
+- Settings and Recall data are stored locally.
+- Recall is disabled by default.
+- Recall is unavailable in Incognito tabs.
+- Pages visited in Incognito are never recorded or saved to Recall.
+- Common sensitive URLs, including login, payment and account verification pages, are excluded from Recall. No filter can identify every sensitive page.
+- Turning off Recall clears its saved data.
+- Backups exclude Recall by default. The optional Recall section has an 8 MiB limit.
+- While Recall is enabled, the extension stores local fingerprints of eligible shortcut addresses. After the index syncs, exact matches are skipped unless pinned. Redirects and different queries can produce distinct addresses. Earlier unpinned entries expire normally.
+
+Favicons may be requested from Kiwi, Google or the shortcut website.
+
+See the [privacy policy](PRIVACY.md) for further details.
 
 ## Lightweight by design
 
-NTPure is event-driven, with no continuous background polling. Settings load on demand, and Recall avoids redundant updates from unrelated tab closures. Version 3.5 also optimises local storage by separating reading positions and product details into per-page records, reducing unnecessary storage writes. Memory usage varies by browser, device and configuration.
+NTPure is event-driven, with no continuous background polling. Settings load on demand, and Recall avoids redundant updates from unrelated tab closures.
+
+Reading positions and product details are stored separately for each page, reducing unnecessary storage writes.
+
+During personal testing of 3.5.3 development builds on a Pixel 7 Pro in BareBrowser, the extension service worker averaged approximately 33 MB. This excludes the new tab page and other browser processes.
+
+Actual memory usage varies by browser, device and configuration.
 
 ## Project and distribution
 
-[NTPure.app](https://ntpure.app/) is live. GitHub remains the home of the project source code, extension downloads and issue reporting. The NTPure extension is now published on the [Chrome Web Store](https://chromewebstore.google.com/detail/ntpure/kalebconapppcieophekdlabfacbjfid).
+- [Official website](https://ntpure.app/)
+- [Chrome Web Store](https://chromewebstore.google.com/detail/ntpure/kalebconapppcieophekdlabfacbjfid)
+- [Extension source code](https://github.com/NTPure/NTPure)
+- [Web source code](https://github.com/NTPure/NTPure-Web)
 
 ## Licence
 
@@ -118,11 +190,16 @@ See [Branding Guidelines](BRANDING.md) for use of the NTPure name, logos and vis
 
 ## Credits
 
-- **d3ward** – Kiwi icon retrieval inspiration.
-- **Hooolm & DrumDestroyer** – Smoked Crystal icon concept inspiration.
+- **d3ward** — Kiwi icon retrieval inspiration.
+- **Astra** — AI-assisted development & testing.
+- **Hooolm & DrumDestroyer** — Smoked Crystal icon concept inspiration.
+
+---
 
 *Minimalist by design. Personalised by you.*
 
+Developed by **JT26~**
+
 <p align="center">
-  <img src="https://raw.githubusercontent.com/NTPure/NTPure/main/images/jt26ai-logo.png" alt="JT26~ai" width="80">
+  <img src="https://raw.githubusercontent.com/NTPure/NTPure/main/images/jt26ai-logo.png" alt="JT26~" width="80">
 </p>

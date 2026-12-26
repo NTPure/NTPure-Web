@@ -120,22 +120,22 @@ async function buildBackup() {
   }
   return backup;
 }
-async function exportBackup() {
+async function exportBackup(share=false) {
   if(backupBusy||NTPureThemes.busy||!flushPreferences())return;backupBusy=true;
   try{
   const backup=await buildBackup();
   const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
   if(blob.size>NTPURE_MAX_BACKUP_BYTES)throw Error("Backup is too large to restore safely. Remove unused saved themes before exporting.");
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = "NTPure-backup-" + new Date().toISOString().slice(0, 10) + ".json";
-  document.body.appendChild(link); link.click(); link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-  setStatus("Backup exported. Keep it somewhere safe.");
+  const result=await NTPureShare.file(blob,"NTPure-backup-"+new Date().toISOString().slice(0,10)+".json",share);
+  if(result!=='cancelled')setStatus(result==='shared'?'Backup shared. Keep it somewhere safe.':share?'Sharing unavailable; backup downloaded. Keep it somewhere safe.':'Backup exported. Keep it somewhere safe.');
   } catch(err){setStatus(err.message || "Unable to export backup.",true);} finally{backupBusy=false;}
 }
-document.getElementById("export-backup").addEventListener("click", exportBackup);
+document.getElementById("export-backup").addEventListener("click",()=>exportBackup());
+document.getElementById("share-backup").addEventListener("click",()=>exportBackup(true));
+document.getElementById("share-ntpure").addEventListener("click",async()=>{
+  try{if(await NTPureShare.url('https://ntpure.app/','NTPure')==='copied')setStatus('NTPure link copied to clipboard.');}
+  catch(err){setStatus(err.message,true);}
+});
 document.getElementById("choose-backup").addEventListener("click", () => { backupInput.value = ""; backupInput.click(); });
 function validateBackup(data) {
   if (!data || !["NTPure", "NTP-Am"].includes(data.app) || ![1,2,3].includes(data.backupVersion) || !Array.isArray(data.shortcuts) || (data.shortcuts.length<8||data.shortcuts.length>90)) throw new Error("This is not a valid NTPure or NTP-Am backup.");

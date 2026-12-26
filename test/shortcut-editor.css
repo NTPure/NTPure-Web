@@ -59,3 +59,11 @@
 
 
 html[data-ntpure-menu-theme=light] #modal #tile-auto{accent-color:#2758a8}
+
+/* Edit Shortcut uses four equally balanced actions; Add remains unchanged. */
+#modal .editor-header-actions{display:flex;align-items:center;gap:6px}
+#modal .editor-header-actions .close-button{width:44px;height:44px;display:grid;place-items:center;padding:0;flex:none}
+#modal .editor-header-actions svg{width:21px;height:21px}
+#shortcut-form .modal-actions:has(#share-shortcut:not([hidden])) button{flex:1 1 0;min-width:0;padding-inline:3px}
+
+#modal :is(#duplicate-shortcut,#share-shortcut)[hidden]{display:none!important}
