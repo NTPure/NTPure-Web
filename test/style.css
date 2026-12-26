@@ -643,3 +643,10 @@ html[data-ntpure-private=true] .grouped-layout .slot.empty{display:none}
 .folder-panel .folder-check input{margin:0}
 
 .folder-panel #folder-title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Selection controls only appear in the dedicated folder management mode. */
+.folder-panel #folder-select-mode,.folder-panel #folder-done-selecting{width:auto;flex:none;min-height:44px;padding:5px 10px}
+.folder-panel #folder-select-bar{gap:8px}
+.folder-panel #folder-selection-count{flex:1;text-align:center;min-width:0}
+
+#icon-preview-fallback:not([hidden]){display:grid;place-items:center;width:48px;height:48px;flex:none;border-radius:50%;background:var(--aux-panel,#202020);color:var(--aux-ink,#eee);font-size:22px;font-weight:600}

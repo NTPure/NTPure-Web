@@ -22,7 +22,7 @@
  const targets=()=>{const result=[window];try{const frame=document.getElementById('settings-frame')?.contentWindow;if(frame&&frame.location.origin===location.origin&&frame.NTPureViewStore===store)result.push(frame);}catch{}return result;};
  function notify(key=null,oldValue=null,newValue=null){
   // No writes to browser storage. Notify only the same-tab settings and home.
-  setTimeout(()=>{for(const target of targets()){target.dispatchEvent(new target.StorageEvent('storage',{key,oldValue,newValue}));if(key===null)target.dispatchEvent(new target.Event('ntpure-private-sync'));}},0);
+  setTimeout(()=>{for(const target of targets()){target.dispatchEvent(new target.StorageEvent('storage',{key,oldValue,newValue}));if(key===null||(target===window&&document.documentElement.dataset.ntpureInitialising))target.dispatchEvent(new target.Event('ntpure-private-sync'));}},0);
  }
  const storage={
   getItem:k=>values.get(k)??null,
@@ -37,6 +37,7 @@
   const {ok,snapshot,error,configKey:nextConfig,iconKey:nextIcons}=e.data;
   try{
    if(!ok||!snapshot||typeof nextConfig!=='string'||typeof nextIcons!=='string'||!Array.isArray(snapshot.shortcuts)||snapshot.shortcuts.length!==90||!Array.isArray(snapshot.themes))throw Error(error||'Normal preferences are unavailable.');
+   state='ready';message='';
    if(configKey!==nextConfig){
     // The normal configuration changed; replace only the allowlisted private data.
     values.set('amoled-ntp-shortcuts-v2',JSON.stringify(snapshot.shortcuts));
@@ -55,7 +56,6 @@
     const value=JSON.stringify(bounded);
     values.set('ntpure-icon-cache-v2',value);assets=snapshot.assetSources||Object.create(null);iconKey=nextIcons;notify('ntpure-icon-cache-v2',null,value);
    }
-   state='ready';message='';
   }catch(err){state=configKey?'ready':'unavailable';message=err.message||'Normal preferences could not be copied.';}
   if(queued){queued=false;request();}
  }

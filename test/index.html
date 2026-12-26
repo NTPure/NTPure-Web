@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-ntpure-initialising="true">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,13 +7,14 @@
   <meta name="application-version" content="3.5.4">
   <link rel="canonical" href="https://ntpure.app/">
   <title>NTPure</title>
-  <link rel="stylesheet" href="style.css?v=354-4">
-  <link rel="stylesheet" href="shortcut-editor.css?v=354-4">
-  <link rel="stylesheet" href="menu-appearance.css?v=354-4"><link rel="stylesheet" href="menu-components.css?v=354-4">
-  <script src="view-store.js?v=354-4" defer></script><script src="menu-appearance.js?v=354-4" defer></script>
-  <script src="groups.js?v=354-4" defer></script><script src="preferences.js?v=354-4" defer></script>
-  <script src="storage-commit.js?v=354-4" defer></script>
-  <script src="share.js?v=354-4" defer></script><script src="menu-dialog.js?v=354-4" defer></script><script src="script.js?v=354-4" defer></script>
+  <style>html[data-ntpure-initialising] {background:#000!important} html[data-ntpure-initialising] body{opacity:0!important;pointer-events:none!important}</style>
+  <link rel="stylesheet" href="style.css?v=354-5">
+  <link rel="stylesheet" href="shortcut-editor.css?v=354-5">
+  <link rel="stylesheet" href="menu-appearance.css?v=354-5"><link rel="stylesheet" href="menu-components.css?v=354-5">
+  <script src="view-store.js?v=354-5" defer></script><script src="menu-appearance.js?v=354-5" defer></script>
+  <script src="groups.js?v=354-5" defer></script><script src="preferences.js?v=354-5" defer></script>
+  <script src="storage-commit.js?v=354-5" defer></script>
+  <script src="share.js?v=354-5" defer></script><script src="menu-dialog.js?v=354-5" defer></script><script src="script.js?v=354-5" defer></script>
 </head>
 <body>
   <div id="wallpaper-layer" aria-hidden="true"></div>
@@ -33,9 +34,9 @@
   <section class="settings-sheet" id="settings-sheet" role="dialog" aria-modal="true" aria-label="NTPure settings" aria-hidden="true" inert>
     <div class="sheet-brand"><svg width="32" height="32" role="img" aria-label="NTPure" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160"><rect x="8" y="8" width="144" height="144" rx="32" fill="#080a0f"/><path d="M43 116 V44 H57 L103 98 V44 H118 V116 H103 L58 62 V116Z" fill="#fff"/><rect x="103" y="44" width="15" height="35" fill="#1755d1"/><circle cx="130" cy="116" r="5" fill="#1755d1"/></svg></div>
     <button class="sheet-close" id="close-settings" aria-label="Close settings">×</button>
-    <iframe id="settings-frame" allow="web-share; clipboard-write" data-recall-tabs="1" title="NTPure settings" data-src="settings.html?panel=1&v=354-4"></iframe>
+    <iframe id="settings-frame" allow="web-share; clipboard-write" data-recall-tabs="1" title="NTPure settings" data-src="settings.html?panel=1&v=354-5"></iframe>
   </section>
-  <script src="sheet.js?v=354-4" defer></script>
+  <script src="sheet.js?v=354-5" defer></script>
   <div class="modal-overlay" id="modal" hidden>
     <section class="modal" role="dialog"
       aria-modal="true" aria-labelledby="modal-title">
@@ -78,7 +79,7 @@
           <small>Images are resized locally to 96 × 96 pixels for storage and backups.</small>
         </div>
         <div id="shortcut-group-wrap" hidden><label for="shortcut-group-trigger">Shortcut group</label><input type="hidden" id="shortcut-group"><div class="icon-source-picker" id="shortcut-group-picker"><button type="button" class="ntp-picker-trigger" id="shortcut-group-trigger" aria-controls="shortcut-group-menu" aria-haspopup="listbox" aria-expanded="false"></button><div id="shortcut-group-menu" class="ntp-picker-menu" role="listbox" hidden></div></div></div>
-        <div class="icon-preview-row"><span id="preview-label">Preview</span><button type="button" id="refresh-icon">Refresh icon</button><img id="icon-preview" alt="Icon preview"><button type="button" id="change-icon" hidden>Change image</button></div>
+        <div class="icon-preview-row"><span id="preview-label">Preview</span><button type="button" id="refresh-icon">Refresh icon</button><img id="icon-preview" alt="Icon preview"><span id="icon-preview-fallback" hidden aria-label="Website icon unavailable"></span><button type="button" id="change-icon" hidden>Change image</button></div>
         <div class="adaptive-editor"><label for="tile-auto"><input type="checkbox" id="tile-auto" checked> Automatic tile background</label><label for="tile-color">Custom tile colour</label><input type="color" id="tile-color" value="#25262b" disabled><small>Used with Full Tiles.</small></div><p class="form-error" id="form-error"></p>
 
         <div class="modal-actions">
@@ -92,5 +93,5 @@
       </form>
     </section>
   </div>
-<div id="wall-adjust" hidden role="dialog" aria-modal="true" aria-label="Adjust wallpaper"><div class="wall-adjust-tools"><p class="wall-adjust-hint">Pinch to zoom · Drag to move</p><label class="wall-adjust-label" for="wall-zoom">Zoom</label><input id="wall-zoom" type="range" min="1" max="300" step="any" value="100"><label class="wall-adjust-label" for="wall-dim">Wallpaper dimming <output id="wall-dim-out" for="wall-dim">35%</output></label><input id="wall-dim" type="range" min="0" max="90" step="5" value="35"><div><button id="wall-fit">Fit</button><button id="wall-cancel">Cancel</button><button id="wall-reset">Reset</button><button id="wall-save">Save</button></div><small id="wall-adjust-error" role="status"></small></div></div><div class="modal-overlay" id="folder-overlay" hidden><section class="modal folder-panel" role="dialog" aria-modal="true" aria-labelledby="folder-title"><div class="modal-header"><h2 id="folder-title">Folder</h2><button type="button" class="close-button" id="folder-close" aria-label="Close">×</button></div><div id="folder-select-bar" hidden><label><input type="checkbox" id="folder-select-all"> Select all</label><small id="folder-selection-count"></small></div><div class="folder-scroll"><div id="folder-items"></div><div id="folder-tools" hidden><div id="folder-group-wrap" hidden><label for="folder-group-trigger">Shortcut group</label><input type="hidden" id="folder-group"><div class="icon-source-picker" id="folder-group-picker"><button type="button" class="ntp-picker-trigger" id="folder-group-trigger" aria-controls="folder-group-menu" aria-haspopup="listbox" aria-expanded="false"></button><div id="folder-group-menu" class="ntp-picker-menu" role="listbox" hidden></div></div></div><label for="folder-name">Folder name</label><input id="folder-name" maxlength="30"><button type="button" id="folder-rename">Save name</button><label for="folder-pick">Move a shortcut from this page</label><select id="folder-pick"></select><button type="button" id="folder-move">Move into folder</button><label for="folder-new-name">New shortcut name</label><input id="folder-new-name" maxlength="30"><label for="folder-new-url">Website URL</label><input id="folder-new-url" inputmode="url"><button type="button" id="folder-add">Add shortcut</button></div></div><footer class="folder-footer"><p id="folder-status" role="status"></p><button type="button" id="folder-edit">Manage folder</button><div id="folder-management-footer" hidden><div id="folder-bulk-actions" hidden><button type="button" id="folder-bulk-move">Move out</button><button type="button" id="folder-bulk-remove" class="folder-destructive">Remove selected</button></div><div class="folder-action-pair"><button type="button" id="folder-delete">Dissolve folder</button><button type="button" id="folder-remove-all" class="folder-destructive">Delete folder</button></div></div></footer></section></div></body>
+<div id="wall-adjust" hidden role="dialog" aria-modal="true" aria-label="Adjust wallpaper"><div class="wall-adjust-tools"><p class="wall-adjust-hint">Pinch to zoom · Drag to move</p><label class="wall-adjust-label" for="wall-zoom">Zoom</label><input id="wall-zoom" type="range" min="1" max="300" step="any" value="100"><label class="wall-adjust-label" for="wall-dim">Wallpaper dimming <output id="wall-dim-out" for="wall-dim">35%</output></label><input id="wall-dim" type="range" min="0" max="90" step="5" value="35"><div><button id="wall-fit">Fit</button><button id="wall-cancel">Cancel</button><button id="wall-reset">Reset</button><button id="wall-save">Save</button></div><small id="wall-adjust-error" role="status"></small></div></div><div class="modal-overlay" id="folder-overlay" hidden><section class="modal folder-panel" role="dialog" aria-modal="true" aria-labelledby="folder-title"><div class="modal-header"><h2 id="folder-title">Folder</h2><button type="button" id="folder-select-mode" hidden>Select</button><button type="button" class="close-button" id="folder-close" aria-label="Close">×</button></div><div id="folder-select-bar" hidden><label><input type="checkbox" id="folder-select-all"> Select all</label><small id="folder-selection-count"></small><button type="button" id="folder-done-selecting" hidden>Done</button></div><div class="folder-scroll"><div id="folder-items"></div><div id="folder-tools" hidden><div id="folder-group-wrap" hidden><label for="folder-group-trigger">Shortcut group</label><input type="hidden" id="folder-group"><div class="icon-source-picker" id="folder-group-picker"><button type="button" class="ntp-picker-trigger" id="folder-group-trigger" aria-controls="folder-group-menu" aria-haspopup="listbox" aria-expanded="false"></button><div id="folder-group-menu" class="ntp-picker-menu" role="listbox" hidden></div></div></div><label for="folder-name">Folder name</label><input id="folder-name" maxlength="30"><button type="button" id="folder-rename">Save name</button><label for="folder-pick">Move a shortcut from this page</label><select id="folder-pick"></select><button type="button" id="folder-move">Move into folder</button><label for="folder-new-name">New shortcut name</label><input id="folder-new-name" maxlength="30"><label for="folder-new-url">Website URL</label><input id="folder-new-url" inputmode="url"><button type="button" id="folder-add">Add shortcut</button></div></div><footer class="folder-footer"><p id="folder-status" role="status"></p><button type="button" id="folder-edit">Manage folder</button><div id="folder-management-footer" hidden><div id="folder-bulk-actions" hidden><button type="button" id="folder-bulk-move">Move out</button><button type="button" id="folder-bulk-remove" class="folder-destructive">Remove selected</button></div><div class="folder-action-pair" id="folder-delete-actions"><button type="button" id="folder-delete">Dissolve folder</button><button type="button" id="folder-remove-all" class="folder-destructive">Delete folder</button></div></div></footer></section></div></body>
 </html>

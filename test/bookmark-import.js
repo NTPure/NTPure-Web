@@ -168,16 +168,14 @@ globalThis.NTPureBookmarkImport=Object.freeze({
   if(raw!==null){const data=JSON.parse(raw);if(!Array.isArray(data)||data.length<8||data.length>90)throw Error('Existing shortcuts could not be read safely. Nothing changed.');}
   return raw;
  }
- apply.addEventListener('click',async e=>{
+ apply.addEventListener('click',e=>{
   if(!e.isTrusted||!entries||!selection.size)return;
   try{
    if(backupBusy||NTPureThemes.busy||!flushPreferences())throw Error('Settings are busy. Try again.');
    const raw=verifiedRaw(),settingsRaw=NTPureViewStore.storage.getItem(SETTINGS_KEY),prefs=readPreferences();
    const plan=NTPureBookmarkImport.plan(readSites(),prefs,[...selection].sort((a,b)=>a-b).map(id=>entries[id]),destination());
    if(!plan.added)throw Error(describe(plan,prefs));
-   const ticket=previewTicket;
-   if(!await NTPureMenuDialog.confirm({title:'Import selected bookmarks?',message:describe(plan,prefs)+' Original browser bookmarks are unchanged.',accept:'Import'}))return;
-   if(!entries||!details.open||ticket!==previewTicket)return;
+   if(!details.open)return;
    if(NTPureViewStore.storage.getItem(STORAGE_KEY)!==raw||NTPureViewStore.storage.getItem(SETTINGS_KEY)!==settingsRaw)throw Error('Shortcuts changed. Review the selection again.');
    const changes=[[STORAGE_KEY,JSON.stringify(plan.slots)]];
    if(plan.pages!==prefs.pageCount)changes.push([SETTINGS_KEY,JSON.stringify({...prefs,pageCount:plan.pages})]);
