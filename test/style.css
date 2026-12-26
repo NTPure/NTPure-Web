@@ -481,6 +481,7 @@ main{touch-action:pan-y}
 .settings-sheet{background:#080808;border-top:1px solid #333}.settings-sheet iframe{background:#080808}.sheet-close{color:#aaa}
 
 .sheet-brand{position:absolute;top:0;left:15px;height:34px;display:flex;align-items:center;gap:7px;color:#f2f2f2;font-size:15px;font-weight:600;pointer-events:none}.sheet-brand svg{display:block;width:32px;height:32px}
+html[data-ntpure-menu-theme=light] .sheet-brand svg path[fill="#fff"]{fill:var(--menu-ink)}
 
 /* Smoked Crystal: original smooth, directional glass rim; no image or animation. */
 .shortcuts[data-icon-style="glass"] .slot:not(.empty) > .icon:not(.folder-icon){
