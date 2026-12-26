@@ -67,6 +67,7 @@ function clearPreviewFallback(){previewFallback.hidden=true;}
 function showPreviewFallback(){iconPreview.hidden=true;previewFallback.hidden=false;previewFallback.textContent=(nameInput.value.trim()||urlInput.value.trim()||'?').charAt(0).toUpperCase();}
 
 let uploadedIcon = "", iconUploadRevision=0;
+let previewTimer=0,previewRequestKey="";
 const providerChoices = ["kiwi","google","website"];
 let legacyIcon = "";
 function validIconUrl(value) { try { const u = new URL(value); return u.protocol === "https:" && u.hostname ? u.href : ""; } catch { return ""; } }
@@ -78,9 +79,44 @@ function iconChoice(site) {
   if (site?.iconUrl && validIconUrl(site.iconUrl)) return {iconUrl:validIconUrl(site.iconUrl)};
   return providerChoices.includes(site?.iconSource) ? {iconSource:site.iconSource} : {};
 }
+// Preview requests are independent of Save validation. Keep incomplete hostnames
+// and path-only edits from repeatedly tearing down the displayed artwork.
+function previewURL(value){
+ try{
+  const url=new URL(normaliseUrl(value)),labels=url.hostname.split('.');
+  if(labels.some(label=>!label||!(/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/i.test(label)))||
+     (labels.at(-1).length<2&&!/^\d+$/.test(labels.at(-1))))return null;
+  return url;
+ }catch{return null;}
+}
+function cancelPreviewRequest(){
+ clearTimeout(previewTimer);previewTimer=0;previewRequestKey="";
+ iconTokens.delete(iconPreview);iconPreview.onload=iconPreview.onerror=null;
+}
+function clearPreviewImage(){
+ iconPreview.hidden=true;iconPreview.removeAttribute("src");clearPreviewFallback();
+ delete iconPreview.dataset.ntpureDisplayedKey;
+}
+function scheduleWebsitePreview(immediate=false,refresh=false){
+ const source=iconSource.value;
+ if(source==="upload"||source==="legacy")return;
+ const url=previewURL(urlInput.value),key=url?url.origin+"|"+source:"";
+ if(!refresh&&key===previewRequestKey)return;
+ const same=!!key&&key===previewRequestKey;
+ cancelPreviewRequest();
+ if(!same)clearPreviewImage();
+ if(!url)return;
+ previewRequestKey=key;
+ const run=()=>{
+  previewTimer=0;
+  if(modal.hidden||form.hidden||previewRequestKey!==key||iconSource.value!==source)return;
+  loadWebsiteIcon(iconPreview,url,showPreviewFallback,refresh,source);
+ };
+ if(immediate)run();else previewTimer=setTimeout(run,300);
+}
 function updateIconEditor() {
   const source=iconSource.value;
-  iconTokens.delete(iconPreview);iconPreview.onload=null;clearPreviewFallback();delete iconPreview.dataset.ntpureDisplayedKey;
+  cancelPreviewRequest();clearPreviewImage();
   const hasImage=source==="upload"&&!!uploadedIcon;
   document.getElementById("icon-upload-wrap").hidden=source!=="upload"||Boolean(hasImage&&changeIcon);
   if(changeIcon)changeIcon.hidden=!hasImage;
@@ -89,15 +125,13 @@ function updateIconEditor() {
   const label=uploadedIcon?"Custom image":"Upload image";
   if(uploadOption.textContent!==label){uploadOption.textContent=label;syncIconSourcePicker();}
   document.getElementById("refresh-icon").hidden=source==="upload";
-  iconPreview.onerror=null;
   if(source==="upload" || source==="legacy") {
     const preview=source==="upload"?uploadedIcon:legacyIcon;
-    iconPreview.hidden=!preview; if(preview)iconPreview.src=preview;else iconPreview.removeAttribute("src"); return;
+    iconPreview.hidden=!preview;if(preview)iconPreview.src=preview;return;
   }
-  try { const url=new URL(normaliseUrl(urlInput.value)); loadWebsiteIcon(iconPreview,url,showPreviewFallback,false,source); }
-  catch {iconPreview.hidden=true;iconPreview.removeAttribute("src");clearPreviewFallback();}
-
+  scheduleWebsitePreview(true);
 }
+
 iconSource.addEventListener("change",()=>{iconUploadRevision++;updateIconEditor();});
 // The icon and both group fields share one picker controller. The value
 // controls remain private implementation state; only the buttons are interactive.
@@ -154,8 +188,15 @@ document.addEventListener("click",event=>{
   for(const p of editorPickers)if(!p.picker.contains(event.target))p.close();
 });
 syncIconSourcePicker();
-document.getElementById("refresh-icon").addEventListener("click",()=>{try{const url=new URL(normaliseUrl(urlInput.value));iconVersions.delete(url.hostname);iconVersions.set(url.hostname,Date.now());if(iconVersions.size>200)iconVersions.delete(iconVersions.keys().next().value);if(iconSource.value==="legacy"){updateIconEditor();return;}clearPreviewFallback();loadWebsiteIcon(iconPreview,url,showPreviewFallback,true,iconSource.value);}catch{}});
-urlInput.addEventListener("input", () => { if(iconSource.value !== "upload") updateIconEditor(); });
+document.getElementById("refresh-icon").addEventListener("click",()=>{
+ if(iconSource.value==="legacy"){updateIconEditor();return;}
+ if(iconSource.value==="upload")return;
+ const url=previewURL(urlInput.value);if(!url)return;
+ iconVersions.delete(url.hostname);iconVersions.set(url.hostname,Date.now());
+ if(iconVersions.size>200)iconVersions.delete(iconVersions.keys().next().value);
+ scheduleWebsitePreview(true,true);
+});
+urlInput.addEventListener("input",()=>scheduleWebsitePreview());
 iconUpload.addEventListener("change", async () => {
   const file = iconUpload.files?.[0]; if (!file) return;
   const revision=++iconUploadRevision;
@@ -326,8 +367,8 @@ function openModal(index = null,childIndex=null) {
   iconSource.value = site?.iconData ? "upload" : legacyIcon ? "legacy" : providerChoices.includes(site?.iconSource)?site.iconSource:"favicon";
   syncIconSourcePicker();
   closeIconSourcePicker();
-  updateIconEditor();
   modal.hidden = false;
+  updateIconEditor();
 
   enterNtpLayer(modal,document.getElementById('close-modal'),()=>{
     if(!shortcutGroupPicker.close(true)&&!iconPicker.close(true))closeModal();
@@ -336,20 +377,20 @@ function openModal(index = null,childIndex=null) {
 }
 
 function selectAddType(folder) {
-  if(folder){iconPicker.close();shortcutGroupPicker.close();}
+  if(folder){iconPicker.close();shortcutGroupPicker.close();cancelPreviewRequest();}
   form.hidden=folder;
   document.getElementById('folder-create-form').hidden=!folder;
   document.getElementById('type-shortcut').setAttribute('aria-pressed',String(!folder));
   document.getElementById('type-folder').setAttribute('aria-pressed',String(folder));
   document.getElementById('folder-create-error').textContent='';
 }
-document.getElementById('type-shortcut').onclick=()=>selectAddType(false);
+document.getElementById('type-shortcut').onclick=()=>{selectAddType(false);scheduleWebsitePreview(true);};
 document.getElementById('type-folder').onclick=()=>selectAddType(true);
 document.getElementById('folder-create-cancel').onclick=()=>closeModal();
 function closeModal() {
   if(modal.hidden)return;
   shortcutGroupPicker.close();iconPicker.close();
-  iconUploadRevision++;iconTokens.delete(iconPreview);iconPreview.onerror=null;iconPreview.removeAttribute("src");clearPreviewFallback();
+  iconUploadRevision++;cancelPreviewRequest();clearPreviewImage();
   document.getElementById('folder-create-form').reset();
   selectAddType(false);
   modal.hidden = true;
@@ -447,17 +488,18 @@ form.addEventListener("submit", event => {
   closeModal();
 });
 
-removeButton.addEventListener("click", () => {
+removeButton.addEventListener("click", event => {
+  event.preventDefault();event.stopPropagation();
   if (modal.hidden||editingIndex===null||NTPureViewStore.privateView)return;
   const index=editingIndex,child=folderChildIndex,previous=sites[index];
-  if(!previous||child!==null&&!previous.items?.[child])return;
+  if(!previous||child===null&&previous.type==="folder"||child!==null&&!previous.items?.[child])return;
   const oldItems=child!==null?previous.items.slice():null;
   if(child!==null)previous.items.splice(child,1);else sites[index]=null;
   try{saveSites();}catch(err){if(oldItems)previous.items=oldItems;else sites[index]=previous;allSites.splice(activePage*18,18,...sites);error.textContent=err?.message?.startsWith("Shortcuts changed")?err.message:"Unable to remove shortcut.";return;}
   render();closeModal();
 });
 
-// Prefer tile artwork, with Google as a fallback. No privileged requests.
+// Prefer validated Kiwi artwork, with the existing alternative providers. No privileged requests.
 const iconVersions = new Map();
 const slotIconKeys=new WeakMap();
 function remoteFavicon(host) { return 'https://logos.kiwibrowser.com/' + encodeURIComponent(host.replace(/^www\./i,'')); }
@@ -534,13 +576,19 @@ function readIconPixels(im){
     c=document.createElement('canvas');const scale=Math.min(1,128/Math.max(im.naturalWidth,im.naturalHeight));
     c.width=Math.max(1,Math.round(im.naturalWidth*scale));c.height=Math.max(1,Math.round(im.naturalHeight*scale));
     const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(im,0,0,c.width,c.height);
-    if(!hasIconArtwork(ctx.getImageData(0,0,c.width,c.height).data))return null;
+    if(!hasIconArtwork(ctx.getImageData(0,0,c.width,c.height).data)){
+      // A privacy-protected canvas may return blank pixels for all images.
+      // Check a tiny locally drawn control only when the readback is blank.
+      c.width=2;c.height=1;const test=c.getContext('2d',{willReadFrequently:true});
+      test.fillStyle='#f00';test.fillRect(0,0,1,1);test.fillStyle='#00f';test.fillRect(1,0,1,1);
+      return {artwork:hasIconArtwork(test.getImageData(0,0,2,1).data)?false:null,src:null};
+    }
     const src=c.toDataURL('image/png');
-    return ntpIsImageData(src,45000)?src:null;
-  }catch{return null;}finally{if(c)c.width=c.height=0;}
+    return {artwork:true,src:ntpIsImageData(src,45000)?src:null};
+  }catch{return {artwork:null,src:null};}finally{if(c)c.width=c.height=0;}
 }
-// Use the existing providers and cache. A raw image can render even when
-// cross-origin or privacy restrictions prevent extracting the same pixels.
+// Cross-origin decoding can succeed without permission to read pixels.
+// Keep that state separate from a readable image that is actually empty.
 function inspectIcon(src,pixels=false){
  return new Promise(resolve=>{
   const im=new Image();if(pixels)im.crossOrigin='anonymous';
@@ -548,14 +596,14 @@ function inspectIcon(src,pixels=false){
   const finish=value=>{if(done)return;done=true;clearTimeout(timer);im.onload=im.onerror=null;im.removeAttribute('src');resolve(value);};
   const timer=setTimeout(()=>finish(null),2500);
   im.onerror=()=>finish(null);
-  im.onload=()=>{const score=Math.min(im.naturalWidth,im.naturalHeight);if(score<16)return finish(null);finish({score,src:pixels?readIconPixels(im):null});};
+  im.onload=()=>{const score=Math.min(im.naturalWidth,im.naturalHeight);if(score<16)return finish(null);finish({score,...(pixels?readIconPixels(im):{artwork:null,src:null})});};
   im.src=src;
  });
 }
 function iconCandidates(url,source){
  const host=url.hostname,kiwi=remoteFavicon(host),google='https://www.google.com/s2/favicons?domain='+encodeURIComponent(host)+'&sz=128',website=url.origin+'/favicon.ico';
  const bbc=/(^|\.)bbc\.(co\.uk|com)$/.test(host),ns=/(^|\.)nsandi\.com$/.test(host);
- const urls=source==='kiwi'?[kiwi]:source==='google'?[google]:source==='website'?[website]:bbc?['./images/bbc-icon.svg',google,kiwi,website]:ns?[google,kiwi,website]:[website,google,kiwi];
+ const urls=source==='kiwi'?[kiwi]:source==='google'?[google]:source==='website'?[website]:bbc?['./images/bbc-icon.svg',google,kiwi,website]:ns?[google,kiwi,website]:[kiwi,google,website];
  if(/(^|\.)greasyfork\.org$/.test(host)&&source==='favicon')urls.unshift('./images/greasyfork.svg');
  return urls;
 }
@@ -569,31 +617,63 @@ function allowedIconURL(value,urls){
   return value.startsWith(prefix)&&/^\d{1,16}$/.test(value.slice(prefix.length));
  });
 }
+// A missing Google S2 favicon can return a decodable 16px generic image
+// despite the 128px request. Do not promote an opaque/unreadable 16px result
+// to permanent artwork. A readable genuine small icon can still be used.
+function ambiguousGoogleIcon(url,probe){
+ return new URL(url,location.href).hostname==='www.google.com'&&new URL(url,location.href).pathname==='/s2/favicons'&&probe.score<=16&&probe.artwork!==true;
+}
+async function probeWebsiteCandidate(actual){
+ const inspected=await inspectIcon(actual,true);
+ if(inspected?.artwork===false)return null;
+ if(inspected?.artwork===true){
+  if(inspected.src){
+   const roundTrip=await inspectIcon(inspected.src,true);
+   if(roundTrip?.artwork===true)return {display:inspected.src,cache:{url:actual,src:inspected.src,score:inspected.score,verified:true},trusted:true};
+  }
+  // Artwork was readable, but a bounded encoded copy could not be retained.
+  return {display:actual,cache:{url:actual,score:inspected.score,verified:true},trusted:true};
+ }
+ const raw=inspected||await inspectIcon(actual);
+ if(!raw||ambiguousGoogleIcon(actual,raw))return null;
+ return {display:actual,cache:{url:actual,score:raw.score,pixelUnavailable:true,checkedRaw:true},trusted:false};
+}
 async function resolveWebsiteIcon(urls,cached,refresh){
  const oldData=ntpIsImageData(cached?.src,45000)?cached.src:null;
- // Revalidate old cache entries instead of blindly painting blank PNGs.
- if(!refresh&&oldData){
-  const check=await inspectIcon(oldData,cached.verified!==true);
-  if(check&&(cached.verified===true||check.src))return {display:oldData,cache:{...cached,verified:true}};
- }
  const oldURL=allowedIconURL(cached?.url,urls)?cached.url:null;
- const choices=(!refresh&&oldURL)?[oldURL,...urls.filter(u=>new URL(u,location.href).href!==oldURL)]:urls;
+ async function existingData(){
+  if(!oldData)return null;
+  const check=await inspectIcon(oldData,cached.verified!==true);
+  if(check&&(cached.verified===true||check.artwork===true))return {display:oldData,cache:{...cached,verified:true},trusted:true};
+  return null;
+ }
+ let prior=null;
+ if(!refresh){
+  prior=await existingData();if(prior)return prior;
+  if(oldURL&&!oldData&&(cached?.verified===true||cached?.checkedRaw===true)){
+   const old=await inspectIcon(oldURL);
+   if(old&&!ambiguousGoogleIcon(oldURL,old))return {display:oldURL,cache:cached,trusted:cached.verified===true};
+  }
+ }
+ // An RC5 URL-only entry might be an accepted blank. Revalidate it
+ // individually, and prefer validated artwork over opaque raw results.
+ const choices=(!refresh&&oldURL)?[oldURL,...urls.filter(u=>!allowedIconURL(oldURL,[u]))]:urls;
+ let rawFallback=null;
  for(const choice of choices){
   const canonical=new URL(choice,location.href).href;
   const actual=refresh&&!choice.startsWith('./')?canonical+(canonical.includes('?')?'&':'?')+'ntpure_refresh='+Date.now():canonical;
-  const raw=await inspectIcon(actual);
-  if(!raw)continue;
-  // Do not let a second provider or a canvas representation replace the
-  // decoded original. Only persist encoded bytes after artwork validation.
-  // Keep the verified original address for browsers that block canvas access.
-  const result={display:actual,cache:{url:actual,score:raw.score,...(!refresh&&actual===oldURL&&cached?.pixelUnavailable===true?{pixelUnavailable:true}:{})}};
-  if(choice.startsWith('./'))return result;
-  return result;
+  const result=await probeWebsiteCandidate(actual);
+  if(!result)continue;
+  if(result.trusted)return result;
+  rawFallback??=result;
  }
- // A failed explicit refresh is not permission to erase a working cache.
- if(refresh&&oldData){const check=await inspectIcon(oldData,cached.verified!==true);if(check&&(cached.verified===true||check.src))return {display:oldData,cache:{...cached,verified:true}};}
- if(refresh&&oldURL&&await inspectIcon(oldURL))return {display:oldURL,cache:cached};
- return null;
+ // An unsuccessful refresh or inaccessible new result is not permission to
+ // erase previously validated artwork.
+ if(refresh){
+  prior=await existingData();if(prior)return prior;
+  if(oldURL){const old=await probeWebsiteCandidate(oldURL);if(old?.trusted||old&&(!rawFallback||cached?.checkedRaw===true))return old;}
+ }
+ return rawFallback;
 }
 // Retain deferred startup quality work; one job per existing host/source key.
 let startupIconQueue=[];
@@ -607,34 +687,40 @@ function loadWebsiteIcon(img,url,failed,refresh=false,source='favicon'){
  let settle=()=>{};
  if(privateView)privateIconReady.set(img,new Promise(resolve=>{settle=resolve;}));
  const unavailable=()=>{failed?.();settle();};
- const show=(src)=>{
+ const show=(src,remaining=urls)=>{
   if(!current())return;
-  img.hidden=false;delete img.parentElement?.dataset.fallback;
-  if(img===iconPreview)clearPreviewFallback();
+  const painted=()=>{
+   if(!current())return;
+   img.hidden=false;delete img.parentElement?.dataset.fallback;
+   if(img===iconPreview)clearPreviewFallback();
+  };
+  img.onload=painted;
   img.onerror=()=>{
    if(!current())return;
-   const alternate=urls.filter(u=>{const canonical=new URL(u,location.href).href;return src!==canonical&&!src.startsWith(canonical+(canonical.includes('?')?'&':'?')+'ntpure_refresh=');});
-   if(!alternate.length){unavailable();return;}
-   img.onerror=null;
+   const alternate=remaining.filter(u=>{const canonical=new URL(u,location.href).href;return src!==canonical&&!src.startsWith(canonical+(canonical.includes('?')?'&':'?')+'ntpure_refresh=');});
+   img.onerror=null;img.onload=null;
+   // Data is already decoded/validated by the resolver; if browser display
+   // fails, use fallback instead of repeatedly resolving the identical data.
+   if(!alternate.length||src.startsWith('data:')){unavailable();return;}
    resolveWebsiteIcon(alternate,null,false).then(result=>{
     if(!current())return;
     if(!result){unavailable();return;}
-    img.onerror=()=>{if(current())unavailable();};
-    img.src=result.display;
+    show(result.display,alternate);
    });
   };
   img.src=src;
+  if(img.complete&&img.naturalWidth>=16)painted();
   if(privateView)waitForPaintAsset(img).finally(settle);
  };
  // Only keep an already decoded image during re-resolution of the same key.
  const same=img.dataset.ntpureDisplayedKey===key&&img.complete&&img.naturalWidth>=16;
- if(!same){img.onerror=null;img.hidden=true;img.removeAttribute('src');}
+ if(!same){img.onerror=img.onload=null;img.hidden=true;img.removeAttribute('src');}
  img.dataset.ntpureDisplayedKey=key;
  const mirror=privateView?NTPureViewStore.assetSource?.(key):null;
- const preferred=allowedIconURL(mirror,urls)?{...cached,url:mirror}:cached;
+ const preferred=allowedIconURL(mirror,urls)?{...cached,url:mirror,checkedRaw:true}:cached;
  const run=()=>{
   if(!current()||!img.isConnected){settle();return;}
-  if(!refresh&&!cached&&!iconJobs.has(key)&&(iconRetryAfter.get(key)||0)>Date.now()){if(!same)unavailable();else settle();return;}
+  if(!refresh&&!iconJobs.has(key)&&(iconRetryAfter.get(key)||0)>Date.now()){if(!same)unavailable();else settle();return;}
   let job=iconJobs.get(key);
   if(!job||refresh){
    const previousJob=job;job={promise:null,replacement:null};if(previousJob)previousJob.replacement=job;iconJobs.set(key,job);
@@ -642,25 +728,9 @@ function loadWebsiteIcon(img,url,failed,refresh=false,source='favicon'){
     if(iconJobs.get(key)!==job)return null;
     if(!result){deferIconProbe(key);return null;}
     iconRetryAfter.delete(key);
-    if(privateView)return result;
-    if(!result.cache.url||result.cache.pixelUnavailable===true||result.display.startsWith('data:')||result.display.startsWith(new URL('./images/',location.href).href)){saveIcon(key,result.cache);return result;}
-    // Save the working raw source immediately; pixel caching is optional.
-    // A late canvas job never changes the image already visible on the page.
-    // Preserve valid previously cached data on a refresh whose new source
-    // cannot be verified. Invalid old bytes are replaced by the raw address.
-    const preserveOld=!!(cached?.verified&&ntpIsImageData(cached.src,45000));
-    if(!preserveOld)saveIcon(key,result.cache);
-    inspectIcon(result.display,true).then(async encoded=>{
-     if(iconJobs.get(key)!==job)return;
-     const check=encoded?.src?await inspectIcon(encoded.src,true):null;
-     if(iconJobs.get(key)!==job)return;
-     if(check?.src)saveIcon(key,{...result.cache,src:encoded.src,verified:true});
-     else if(!preserveOld)saveIcon(key,{...result.cache,pixelUnavailable:true});
-
-    }).finally(()=>{if(iconJobs.get(key)===job)iconJobs.delete(key);});
-    job.encoding=true;
+    if(!privateView)saveIcon(key,result.cache);
     return result;
-   }).finally(()=>{if(!job.encoding&&iconJobs.get(key)===job)iconJobs.delete(key);});
+   }).finally(()=>{if(iconJobs.get(key)===job)iconJobs.delete(key);});
   }
   function consume(candidate){
    candidate.promise.then(result=>{
@@ -1437,11 +1507,9 @@ function paintWallpaperCrop(photo,p){
 function initFolders(){
  const $=id=>document.getElementById(id), overlay=$('folder-overlay');let index=-1, managing=false, selecting=false, selected=new Set(), actionMenu=null;
  const current=()=>sites[index];
- const folderDragCleanups=new Set();
  const movePicker=NTPureMenuDialog.picker($('folder-pick'));
  function clearFolderRows(){
-  for(const cancel of folderDragCleanups)cancel();
-  folderDragCleanups.clear();actionMenu?.remove();actionMenu=null;$('folder-items').replaceChildren();$('folder-pick').replaceChildren();
+  actionMenu?.remove();actionMenu=null;$('folder-items').replaceChildren();$('folder-pick').replaceChildren();
  }
  function closeFolder(){if(!overlay.hidden){folderGroupPicker.close();movePicker.close();NTPureMenuDialog.cancel();selected.clear();selecting=false;overlay.hidden=true;clearFolderRows();movePicker.sync();index=-1;leaveNtpLayer(overlay);}}
  window.closeNtpFolder=closeFolder;
@@ -1460,31 +1528,6 @@ function initFolders(){
    const items=f.items.map(item=>inFolderGroup(item,f));
    sites[index]=items[0]||null;items.slice(1).forEach((item,j)=>{sites[free[j]]=item;});
    if(commit())closeFolder();else refresh();
- }
- function bindFolderDrag(b,row,j){
-   let id=null,timer=null,suppressTimer=null,armed=false,drag=false,ghost=null,x0=0,y0=0,marked=null;
-   const panel=overlay.querySelector('.folder-panel');
-   function clearMark(){if(marked)marked.classList.remove('folder-drop-target');marked=null;}
-   folderDragCleanups.add(()=>{
-    clearTimeout(timer);clearTimeout(suppressTimer);
-    const captured=id;id=null;armed=drag=false;clearMark();ghost?.remove();ghost=null;
-    if(captured!==null)try{b.releasePointerCapture(captured);}catch{}
-    overlay.classList.remove('folder-drag-out');row.classList.remove('folder-drop-target');
-   });
-   function target(x,y){
-     const r=panel.getBoundingClientRect();
-     if(x<r.left||x>r.right||y<r.top||y>r.bottom){
-       overlay.classList.add('folder-drag-out');
-       if(preferences.layoutStyle==='grouped')return null;
-       return Array.from(shortcuts.children).find(el=>{const q=el.getBoundingClientRect();return !sites[Number(el.dataset.index)]&&x>=q.left&&x<=q.right&&y>=q.top&&y<=q.bottom;})||null;
-     }
-     overlay.classList.remove('folder-drag-out');
-     return Array.from($('folder-items').children).find(el=>{const q=el.getBoundingClientRect();return x>=q.left&&x<=q.right&&y>=q.top&&y<=q.bottom;})||null;
-   }
-   function finish(e,cancel){if(id!==e.pointerId)return;clearTimeout(timer);const was=armed;const dest=drag&&!cancel?target(e.clientX,e.clientY):null;id=null;armed=drag=false;clearMark();ghost?.remove();ghost=null;overlay.classList.remove('folder-drag-out');row.classList.remove('folder-drop-target');if(was){b.dataset.suppress='1';clearTimeout(suppressTimer);suppressTimer=setTimeout(()=>delete b.dataset.suppress,700);}if(!dest)return;const f=current();if(!f?.items[j])return;const before=JSON.stringify(sites);if(dest.classList.contains('slot')){const k=Number(dest.dataset.index);if(sites[k])return;sites[k]=inFolderGroup(f.items.splice(j,1)[0],f);}else{const k=Array.from($('folder-items').children).indexOf(dest);if(k<0||k===j)return;f.items.splice(k,0,f.items.splice(j,1)[0]);}try{saveSites();render();refresh();if(dest.classList.contains('slot'))closeFolder();}catch(err){sites=JSON.parse(before);allSites.splice(activePage*18,18,...sites);if(err?.message?.startsWith('Shortcuts changed')){loadSites();closeFolder();render();ntpNotice(err.message);}else{render();refresh();$('folder-status').textContent='Unable to save changes.';}}}
-   b.addEventListener('pointerdown',e=>{if(id!==null||e.button!==0)return;id=e.pointerId;x0=e.clientX;y0=e.clientY;try{b.setPointerCapture(id);}catch{}timer=setTimeout(()=>{armed=true;row.classList.add('folder-drop-target');},450);});
-   b.addEventListener('pointermove',e=>{if(id!==e.pointerId)return;const d=Math.hypot(e.clientX-x0,e.clientY-y0);if(!armed){if(d>12)finish(e,true);return;}if(d>9&&!drag){drag=true;ghost=row.querySelector('.folder-link .icon').cloneNode(true);ghost.classList.add('folder-drag-ghost');document.body.append(ghost);row.classList.remove('folder-drop-target');}if(!drag)return;e.preventDefault();ghost.style.left=e.clientX+'px';ghost.style.top=e.clientY+'px';clearMark();marked=target(e.clientX,e.clientY);marked?.classList.add('folder-drop-target');});
-   b.addEventListener('pointerup',e=>finish(e,false));for(const type of ['pointercancel','lostpointercapture'])b.addEventListener(type,e=>finish(e,true));b.addEventListener('contextmenu',e=>e.preventDefault());
  }
  function updateSelection(){
   const f=current(),count=selected.size,all=$('folder-select-all');
@@ -1548,7 +1591,6 @@ function initFolders(){
     const box=document.createElement('input');box.type='checkbox';box.setAttribute('aria-label','Select '+item.name);box.checked=selected.has(item);
     box.onchange=()=>{if(box.checked)selected.add(item);else selected.delete(item);updateSelection();};const check=document.createElement('label');check.className='folder-check';check.append(box);row.append(check);
    }else if(managing){
-    const handle=document.createElement('button');handle.type='button';handle.className='folder-drag-handle';handle.setAttribute('aria-label','Hold and drag '+item.name);handle.textContent='↕';bindFolderDrag(handle,row,j);row.append(handle);
     const more=document.createElement('button');more.type='button';more.className='folder-more';more.textContent='⋮';more.setAttribute('aria-label','Actions for '+item.name);more.setAttribute('aria-expanded','false');more.onclick=()=>openActions(row,item,j,more);row.append(more);
    }
    list.append(row);

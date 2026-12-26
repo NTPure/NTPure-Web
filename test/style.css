@@ -343,6 +343,8 @@ main {
 #icon-upload-wrap[hidden],#icon-url-wrap[hidden],#icon-preview[hidden] {display:none!important;}
 #icon-upload-wrap small {display:block;color:#aaa;margin:5px 0 12px;}
 .icon-preview-row {display:flex;align-items:center;gap:14px;color:#aaa;font-size:13px;margin:3px 0 12px;}
+.icon-preview-slot{display:grid;place-items:center;flex:0 0 48px;width:48px;height:48px;min-width:48px}
+.icon-preview-row{min-height:48px}
 .icon-preview-row img {height:48px;width:48px;object-fit:contain;border-radius:50%;background:#202020;}
 
 /* v2.0.2: shortcut editing mode */
@@ -514,14 +516,8 @@ main{touch-action:pan-y}
 .shortcuts[data-icon-style="glass"] .folder-mini {border-radius:50%;background:var(--glass-bg,#333943);box-shadow:inset 0 0 2px var(--glass-shine,#dce3eb);}
 .shortcuts[data-icon-style="glass"] .folder-mini img {filter:brightness(calc(1 - var(--glass-smoke,.25)*.85));border-radius:50%;}
 
-/* Folder drag targets */
+/* Folder row touch navigation */
 .folder-item>.folder-link{touch-action:pan-y;user-select:none;-webkit-user-select:none;}
-.folder-item .folder-drag-handle{touch-action:none;flex:none;width:38px;min-height:44px;user-select:none;-webkit-user-select:none;cursor:grab;}
-.folder-drop-target{outline:2px solid #8ca9dc;outline-offset:2px;border-radius:10px;}
-.folder-drag-ghost{position:fixed!important;z-index:10001;pointer-events:none;transform:translate(-50%,-50%);width:54px!important;height:54px!important;opacity:.9;}
-#folder-overlay.folder-drag-out{background:transparent;backdrop-filter:none;}
-#folder-overlay.folder-drag-out .folder-panel{opacity:0;}
-
 /* Customizable settings control; default preserves the existing cog. */
 .settings-handle-trigger svg{color:var(--ntp-cog,#a0a0a0)!important;stroke:var(--ntp-cog,#a0a0a0)!important}
 
@@ -626,10 +622,10 @@ body.shortcut-press::after {
 .folder-panel .folder-link-label{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}
 .folder-panel .folder-link .icon{width:32px;height:32px;flex:0 0 32px;min-width:0}
 .folder-panel .folder-item input[type=checkbox],#folder-select-all{flex:none;width:20px;height:20px;margin:0 4px;accent-color:var(--aux-accent)}
-.folder-panel .folder-item .folder-more,.folder-panel .folder-item .folder-drag-handle{padding:0;min-height:44px;flex:0 0 36px;width:36px}
+.folder-panel .folder-item .folder-more{padding:0;min-height:44px;flex:0 0 44px;width:44px}
 .folder-panel .folder-item>.folder-link{min-height:44px;padding:5px 8px}
 #folder-select-bar:not([hidden]){display:flex;align-items:center;justify-content:space-between;padding-bottom:6px}
-#folder-select-bar label{display:flex;align-items:center;min-height:40px;gap:4px}
+#folder-select-bar label{display:flex;align-items:center;min-height:40px;gap:4px;margin:0}
 .folder-panel .folder-action-menu,.folder-action-pair,#folder-bulk-actions:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .folder-panel .folder-action-menu{flex:0 0 100%;grid-template-columns:repeat(3,minmax(0,1fr))}
 #folder-bulk-actions{margin-bottom:6px}
@@ -639,7 +635,7 @@ html[data-ntpure-private=true] #open-settings,html[data-ntpure-private=true] #or
 html[data-ntpure-private=true] .grouped-layout .slot.empty{display:none}
 
 #folder-overlay [hidden],#folder-pick[hidden]{display:none!important}
-.folder-panel .folder-check{flex:0 0 34px;display:grid;place-items:center;min-height:44px;cursor:pointer}
+.folder-panel .folder-check{flex:0 0 44px;display:grid;place-items:center;min-height:44px;cursor:pointer;margin:0}
 .folder-panel .folder-check input{margin:0}
 
 .folder-panel #folder-title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -650,3 +646,7 @@ html[data-ntpure-private=true] .grouped-layout .slot.empty{display:none}
 .folder-panel #folder-selection-count{flex:1;text-align:center;min-width:0}
 
 #icon-preview-fallback:not([hidden]){display:grid;place-items:center;width:48px;height:48px;flex:none;border-radius:50%;background:var(--aux-panel,#202020);color:var(--aux-ink,#eee);font-size:22px;font-weight:600}
+
+/* Use the existing named fallback when no website artwork is available. */
+.icon[data-fallback]>img[hidden]{display:none!important}
+.icon[data-fallback]::after{content:attr(data-fallback);display:grid;place-items:center;width:72%;height:72%;border-radius:50%;background:var(--aux-field,#25262b);color:var(--aux-ink,#eee);font-weight:600;font-size:inherit;line-height:1}
