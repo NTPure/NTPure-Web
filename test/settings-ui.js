@@ -41,6 +41,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const panel=document.getElementById(tab.getAttribute('aria-controls'));
     if(animate&&document.documentElement.dataset.ntpureReduceEffects!=='true'&&!matchMedia('(prefers-reduced-motion: reduce)').matches)panel.animate?.([{opacity:.35,transform:`translateX(${all.indexOf(tab)>previous?22:-22}px)`},{opacity:1,transform:'translateX(0)'}],{duration:180,easing:'ease-out'});
     if(animate){area.scrollTop=0;window.scrollTo(0,0);}
+    document.dispatchEvent(new Event('ntpure-settings-enter'));
   }
   all.forEach(tab=>{
     tab.addEventListener('click',()=>show(tab));

@@ -1,73 +1,195 @@
-/* Plan a bounded import without modifying the existing shortcuts or browser bookmarks. */
+/* Plan a bounded, explicit, read-only browser bookmark import. */
 globalThis.NTPureBookmarkImport=Object.freeze({
- plan(existing,prefs,entries){
+ plan(existing,prefs,entries,dest){
   if(!Array.isArray(existing)||existing.length!==90||!Array.isArray(entries))throw Error('Invalid bookmark collection.');
-  const slots=existing.map(x=>x?structuredClone(x):null),seen=new Set(),paths=new Map();
+  if(!dest||!['grid','existing','new','folders'].includes(dest.type))throw Error('Choose an import destination.');
+  const slots=existing.map(x=>x?structuredClone(x):null),seen=new Set(),paths=new Map(),destinations=new Map();
   const urlOf=url=>{try{const u=new URL(url);return ['https:','http:'].includes(u.protocol)&&!u.username&&!u.password&&u.hostname.includes('.')?u.href:null;}catch{return null;}};
   for(const slot of slots)for(const item of slot?.type==='folder'?slot.items:[slot]){const u=urlOf(item?.url);if(u)seen.add(u);}
   let pages=prefs.pageCount,added=0,duplicate=0,unsupported=0,capacity=0;
-  const indices=prefs.layoutStyle==='grouped'?Array.from({length:90},(_,i)=>i):Array.from({length:5},(_,page)=>Array.from({length:prefs.gridColumns*prefs.gridRows},(_,i)=>page*18+i)).flat();
+  const grouped=prefs.layoutStyle==='grouped';
+  const indices=grouped?Array.from({length:90},(_,i)=>i):Array.from({length:5},(_,page)=>Array.from({length:prefs.gridColumns*prefs.gridRows},(_,i)=>page*18+i)).flat();
+  const group=grouped?(NTPureGroups.list(prefs.groups).find(g=>g.id===dest.group)||NTPureGroups.list(prefs.groups)[0]):null;
+  const groupData=group?NTPureGroups.id({groupId:group.id}):{};
   const free=()=>indices.find(i=>slots[i]===null)??-1;
-  const insert=slot=>{const i=free();if(i<0)return false;slots[i]=slot;if(prefs.layoutStyle!=='grouped')pages=Math.max(pages,Math.floor(i/18)+1);return true;};
+  const reveal=i=>{if(!grouped)pages=Math.max(pages,Math.floor(i/18)+1);};
+  const insert=slot=>{const i=free();if(i<0)return -1;slots[i]=slot;reveal(i);return i;};
+  const count=(name)=>destinations.set(name,(destinations.get(name)||0)+1);
+  const labelFor=i=>grouped?('Group: '+group.name):('Shortcut page '+(Math.floor(i/18)+1));
+  let explicitFolder=null,explicitIndex=-1;
+  if(dest.type==='existing'){
+   explicitIndex=Number(dest.index);explicitFolder=slots[explicitIndex];
+   if(!indices.includes(explicitIndex)||explicitFolder?.type!=='folder'||!Array.isArray(explicitFolder.items))throw Error('The selected folder is not accessible in the current layout.');
+  }
+  const newName=String(dest.name||'').trim();
+  if(dest.type==='new'&&(!newName||newName.length>30))throw Error('Enter a folder name (up to 30 characters).');
   for(const entry of entries){
    const url=urlOf(entry?.url);
    if(!url||url.length>4096||!Array.isArray(entry.path)||entry.path.some(x=>typeof x!=='string')||typeof entry.name!=='string'){unsupported++;continue;}
    if(seen.has(url)){duplicate++;continue;}
-   const name=entry.name.trim()||new URL(url).hostname;
-   const path=entry.path.filter(Boolean).join(' / ');
-   if(name.length>512||path.length>480){unsupported++;continue;}
+   const name=entry.name.trim()||new URL(url).hostname,path=entry.path.filter(Boolean).join(' / ');
+   if(name.length>512||(dest.type==='folders'&&path.length>480)){unsupported++;continue;}
    const item={name,url};
-   if(path){
-    const match=indices.find(i=>slots[i]?.type==='folder'&&slots[i].name===path&&Array.isArray(slots[i].items)&&slots[i].items.length<24);
+   if(dest.type==='existing'||dest.type==='new'){
+    if(!explicitFolder){explicitFolder={type:'folder',name:newName,items:[],...groupData};explicitIndex=insert(explicitFolder);if(explicitIndex<0){explicitFolder=null;capacity++;continue;}}
+    if(explicitFolder.items.length>=24){capacity++;continue;}
+    explicitFolder.items.push(item);reveal(explicitIndex);count(explicitFolder.name);
+   }else if(dest.type==='folders'&&path){
+    // The worker separates the browser's synthetic root container from real folders.
+    // No automatic Bookmarks bar folder, and never merge with unrelated existing folders.
     let folder=paths.get(path);
-    if(!folder&&match!==undefined){folder=slots[match];if(prefs.layoutStyle!=='grouped')pages=Math.max(pages,Math.floor(match/18)+1);}
     if(!folder||folder.items.length>=24){
-     let suffix=1;let label=path;
+     let suffix=1,label=path;
      while(slots.some(x=>x?.type==='folder'&&x.name===label))label=path+' ('+(++suffix)+')';
-     folder={type:'folder',name:label,items:[]};
-     if(!insert(folder)){capacity++;continue;}
+     folder={type:'folder',name:label,items:[],...groupData};
+     if(insert(folder)<0){capacity++;continue;}
      paths.set(path,folder);
     }
-    paths.set(path,folder);folder.items.push(item);
-   }else if(!insert(item)){capacity++;continue;}
+    folder.items.push(item);count(folder.name);
+   }else{
+    const i=insert({...item,...groupData});if(i<0){capacity++;continue;}
+    count(labelFor(i));
+   }
    seen.add(url);added++;
   }
-  return {slots,pages,added,duplicate,unsupported,capacity,total:entries.length};
+  return {slots,pages,added,duplicate,unsupported,capacity,total:entries.length,destinations:[...destinations]};
  }
 });
 (()=>{
  if(typeof document==='undefined')return;
  const section=document.getElementById('bookmark-import-section');if(!section)return;
- const preview=section.querySelector('#bookmark-preview'),summary=section.querySelector('#bookmark-summary'),apply=section.querySelector('#bookmark-apply');
- let staged=null;
- function clear(){staged=null;preview.hidden=true;summary.textContent='';}
- section.querySelector('#bookmark-cancel').addEventListener('click',clear);
- section.querySelector('details').addEventListener('toggle',()=>{if(!section.querySelector('details').open)clear();});
- document.addEventListener('ntpure-settings-leave',clear);
- window.addEventListener('pagehide',clear);
+ const $=id=>document.getElementById(id),details=section.querySelector('details'),preview=$('bookmark-preview'),tree=$('bookmark-tree'),search=$('bookmark-search'),dest=$('bookmark-destination'),group=$('bookmark-group'),summary=$('bookmark-summary'),apply=$('bookmark-apply'),result=$('bookmark-result');
+ let entries=null,selection=new Set(),root=null,undo=null,folderControls=[],rows=[],previewTicket=0,planTimer=0;
+ function clear(){
+  clearTimeout(planTimer);previewTicket++;entries=null;root=null;selection.clear();folderControls=[];rows=[];tree.replaceChildren();
+  preview.hidden=true;search.value='';summary.textContent='';apply.disabled=true;
+ }
+ function end(){clear();undo=null;result.hidden=true;$('bookmark-result-text').textContent='';}
+ function buildTree(){
+  root={name:'',children:new Map(),items:[],ids:[]};
+  entries.forEach((entry,id)=>{
+   let node=root;node.ids.push(id);
+   for(const name of [entry.container,...entry.path].filter(Boolean)){
+    if(!node.children.has(name))node.children.set(name,{name,children:new Map(),items:[],ids:[]});
+    node=node.children.get(name);node.ids.push(id);
+   }
+   node.items.push(id);
+  });
+ }
+ function option(select,value,label){const o=document.createElement('option');o.value=value;o.textContent=label;select.append(o);}
+ function populateDestinations(){
+  const p=readPreferences(),slots=readSites(),grouped=p.layoutStyle==='grouped';
+  dest.replaceChildren();option(dest,'grid',grouped?'Directly into shortcut group':'Directly onto new tab pages');option(dest,'new','Create one new folder');option(dest,'folders','Preserve selected browser folders');
+  for(let i=0;i<slots.length;i++){
+   const s=slots[i];if(s?.type!=='folder'||(!grouped&&i%18>=p.gridColumns*p.gridRows))continue;
+   const where=grouped?(NTPureGroups.list(p.groups).find(g=>g.id===NTPureGroups.groupOf(s,p.groups))?.name||'General'):'Page '+(Math.floor(i/18)+1);
+   option(dest,'existing:'+i,s.name+' · '+where+' ('+s.items.length+'/24)');
+  }
+  group.replaceChildren();for(const g of NTPureGroups.list(p.groups))option(group,g.id,g.name);
+  syncDest();
+ }
+ function syncDest(){
+  $('bookmark-new-option').hidden=dest.value!=='new';
+  $('bookmark-group-option').hidden=readPreferences().layoutStyle!=='grouped'||dest.value.startsWith('existing:');
+  changed();
+ }
+ function destination(){return {type:dest.value.startsWith('existing:')?'existing':dest.value,index:dest.value.split(':')[1],name:$('bookmark-new-name').value,group:group.value};}
+ function updateChecks(){
+  for(const {box,id} of rows)box.checked=selection.has(id);
+  for(const {box,node} of folderControls){let n=0;for(const id of node.ids)if(selection.has(id))n++;box.checked=n===node.ids.length&&n>0;box.indeterminate=n>0&&n<node.ids.length;}
+ }
+ function changed(){
+  updateChecks();$('bookmark-count').textContent=selection.size+' selected of '+(entries?.length||0);
+  apply.disabled=!selection.size;
+  clearTimeout(planTimer);
+  if(!selection.size){summary.textContent='';return;}
+  // Coalesce rapid select/deselect gestures; avoid keeping any cloned plan.
+  const ticket=++previewTicket;
+  planTimer=setTimeout(()=>{if(ticket!==previewTicket||!entries)return;try{
+   const p=readPreferences(),plan=NTPureBookmarkImport.plan(readSites(),p,[...selection].sort((a,b)=>a-b).map(id=>entries[id]),destination());
+   summary.textContent=describe(plan,p);apply.disabled=!plan.added;
+  }catch(e){summary.textContent=e.message;apply.disabled=true;}},100);
+ }
+ function describe(p,prefs){return p.added+' of '+p.total+' can be imported; '+p.duplicate+' duplicates, '+p.unsupported+' unsupported, '+p.capacity+' beyond capacity.'+(p.pages>prefs.pageCount?' Shortcut pages will increase to '+p.pages+'.':'')+(p.destinations.length?' Destinations: '+p.destinations.map(([n,count])=>n+' ('+count+')').join(', ')+'.':'');}
+ function item(id){
+  const e=entries[id],label=document.createElement('label'),box=document.createElement('input'),text=document.createElement('span'),url=document.createElement('small');
+  label.className='bookmark-row';box.type='checkbox';box.checked=selection.has(id);
+  text.textContent=e.name||e.url;url.textContent=e.url;text.append(url);label.append(box,text);
+  box.onchange=()=>{if(box.checked)selection.add(id);else selection.delete(id);changed();};rows.push({box,id});return label;
+ }
+ function appendPage(container,ids,start=0){
+  const end=Math.min(start+100,ids.length);for(let i=start;i<end;i++)container.append(item(ids[i]));
+  if(end<ids.length){const more=document.createElement('button');more.type='button';more.className='secondary';more.textContent='Show more ('+(ids.length-end)+')';more.onclick=()=>{more.remove();appendPage(container,ids,end);};container.append(more);}
+ }
+ function mountNode(container,node){
+  const children=[...node.children.values()];
+  function mountFolders(start=0){
+   const end=Math.min(start+100,children.length);
+   for(let i=start;i<end;i++){
+    const child=children[i],d=document.createElement('details'),heading=document.createElement('summary'),box=document.createElement('input'),label=document.createElement('span'),body=document.createElement('div');
+    box.type='checkbox';box.setAttribute('aria-label','Select all in '+child.name);label.textContent=child.name+' ('+child.ids.length+')';body.className='bookmark-children';heading.append(box,label);d.append(heading,body);container.append(d);
+    box.addEventListener('click',e=>e.stopPropagation());
+    box.onchange=()=>{for(const id of child.ids){if(box.checked)selection.add(id);else selection.delete(id);}changed();};
+    folderControls.push({box,node:child});
+    d.addEventListener('toggle',()=>{if(d.open&&!body.hasChildNodes()){mountNode(body,child);updateChecks();}});
+   }
+   if(end<children.length){const more=document.createElement('button');more.type='button';more.className='secondary';more.textContent='Show more folders ('+(children.length-end)+')';more.onclick=()=>{more.remove();mountFolders(end);updateChecks();};container.append(more);}
+  }
+  mountFolders();appendPage(container,node.items);
+ }
+ function render(){
+  tree.replaceChildren();rows=[];folderControls=[];
+  const q=search.value.trim().toLowerCase();
+  if(q){const ids=[];entries.forEach((e,i)=>{if([e.name,e.url,e.container,...e.path].join(' ').toLowerCase().includes(q))ids.push(i);});if(ids.length)appendPage(tree,ids);else tree.textContent='No matching bookmarks.';}
+  else mountNode(tree,root);
+  updateChecks();
+ }
+ section.querySelector('#bookmark-cancel').onclick=()=>{clear();details.open=false;};
+ details.addEventListener('toggle',()=>{if(!details.open)end();});
+ document.addEventListener('ntpure-settings-leave',end);window.addEventListener('pagehide',end);
+ $('bookmark-all').onclick=()=>{if(entries){selection=new Set(entries.map((_,i)=>i));changed();}};
+ $('bookmark-none').onclick=()=>{selection.clear();changed();};
+ search.oninput=()=>{if(entries)render();};
+ dest.onchange=syncDest;group.onchange=changed;$('bookmark-new-name').oninput=changed;
  window.addEventListener('message',e=>{
   const frame=document.getElementById('ntpure-bookmark-frame');
-  if(!frame||e.source!==frame.contentWindow||e.origin!=='chrome-extension://'+new URL(frame.src).host||e.data?.type!=='ntpure-bookmarks-preview'||section.hidden||section.closest('[hidden]'))return;
+  if(!frame||e.source!==frame.contentWindow||e.origin!=='chrome-extension://'+new URL(frame.src).host||e.data?.type!=='ntpure-bookmarks-preview'||section.hidden||section.closest('[hidden]')||!details.open||NTPureViewStore.privateView)return;
   clear();
   try{
    if(backupBusy||NTPureThemes.busy||!flushPreferences())throw Error('Settings are busy. Try again.');
-   const raw=NTPureViewStore.storage.getItem(STORAGE_KEY),settingsRaw=NTPureViewStore.storage.getItem(SETTINGS_KEY);
-   if(raw!==null){const data=JSON.parse(raw);if(!Array.isArray(data)||data.length<8||data.length>90)throw Error('Existing shortcuts could not be read safely. Nothing changed.');}
-   const prefs=readPreferences(),plan=NTPureBookmarkImport.plan(readSites(),prefs,e.data.entries);
-   summary.textContent=plan.added+' of '+plan.total+' bookmarks can be imported. '+plan.duplicate+' duplicates, '+plan.unsupported+' unsupported or oversized, '+plan.capacity+' beyond available shortcut capacity.'+(plan.pages>prefs.pageCount?' Shortcut pages will increase to '+plan.pages+'.':'')+' Original browser bookmarks are unchanged.';
-   staged={plan,prefs,raw,settingsRaw};apply.disabled=!plan.added;preview.hidden=false;
-   section.querySelector('details').dispatchEvent(new Event('ntpure-reveal-expanded',{bubbles:true}));
-  }catch(error){summary.textContent=error.message;apply.disabled=true;preview.hidden=false;}
+   if(!Array.isArray(e.data.entries))throw Error('Invalid bookmark collection.');
+   entries=e.data.entries;buildTree();populateDestinations();preview.hidden=false;render();changed();
+   details.dispatchEvent(new Event('ntpure-reveal-expanded',{bubbles:true}));
+  }catch(error){clear();setStatus(error.message,true);}
  });
+ function verifiedRaw(){
+  const raw=NTPureViewStore.storage.getItem(STORAGE_KEY);
+  if(raw!==null){const data=JSON.parse(raw);if(!Array.isArray(data)||data.length<8||data.length>90)throw Error('Existing shortcuts could not be read safely. Nothing changed.');}
+  return raw;
+ }
  apply.addEventListener('click',e=>{
-  if(!e.isTrusted||!staged||!staged.plan.added)return;
-  const {plan,prefs,raw,settingsRaw}=staged;
-  if(backupBusy||NTPureThemes.busy||!flushPreferences()||NTPureViewStore.storage.getItem(STORAGE_KEY)!==raw||NTPureViewStore.storage.getItem(SETTINGS_KEY)!==settingsRaw){clear();setStatus('Shortcuts or display preferences changed. Read bookmarks again.',true);return;}
+  if(!e.isTrusted||!entries||!selection.size)return;
   try{
+   if(backupBusy||NTPureThemes.busy||!flushPreferences())throw Error('Settings are busy. Try again.');
+   const raw=verifiedRaw(),settingsRaw=NTPureViewStore.storage.getItem(SETTINGS_KEY),prefs=readPreferences();
+   const plan=NTPureBookmarkImport.plan(readSites(),prefs,[...selection].sort((a,b)=>a-b).map(id=>entries[id]),destination());
+   if(!plan.added)throw Error(describe(plan,prefs));
+   if(!window.confirm('Import selected bookmarks? '+describe(plan,prefs)+' Original browser bookmarks are unchanged.'))return;
+   if(NTPureViewStore.storage.getItem(STORAGE_KEY)!==raw||NTPureViewStore.storage.getItem(SETTINGS_KEY)!==settingsRaw)throw Error('Shortcuts changed. Review the selection again.');
    const changes=[[STORAGE_KEY,JSON.stringify(plan.slots)]];
    if(plan.pages!==prefs.pageCount)changes.push([SETTINGS_KEY,JSON.stringify({...prefs,pageCount:plan.pages})]);
    commitNtpStorage(NTPureViewStore.storage,changes);syncAllPreferences();
-   clear();setStatus(plan.added+' bookmarks imported. Original browser bookmarks are unchanged.');
-  }catch(error){clear();setStatus(error.message||'Bookmark import failed. Nothing was imported.',true);}
+   undo={before:[[STORAGE_KEY,raw],...(changes.length>1?[[SETTINGS_KEY,settingsRaw]]:[])],after:changes};
+   clear();result.hidden=false;$('bookmark-result-text').textContent=describe(plan,prefs).replace('can be imported','imported')+' Original browser bookmarks are unchanged.';
+   $('bookmark-undo').disabled=false;
+  }catch(error){summary.textContent=error.message||'Bookmark import failed. Nothing was imported.';}
+ });
+ $('bookmark-undo').addEventListener('click',e=>{
+  if(!e.isTrusted||!undo)return;
+  try{
+   if(backupBusy||NTPureThemes.busy||!flushPreferences())throw Error('Settings are busy. Try again.');
+   if(undo.after.some(([k,v])=>NTPureViewStore.storage.getItem(k)!==v))throw Error('Shortcuts changed since import. Undo is unavailable to protect your other edits.');
+   commitNtpStorage(NTPureViewStore.storage,undo.before);syncAllPreferences();undo=null;$('bookmark-undo').disabled=true;$('bookmark-result-text').textContent='Latest import undone. Original browser bookmarks are unchanged.';
+  }catch(error){$('bookmark-result-text').textContent=error.message;}
  });
 })();

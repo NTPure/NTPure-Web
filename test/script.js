@@ -456,7 +456,8 @@ function storeCachedIcon(key,value){
 function trimIconCache(){
  while(iconCacheSizes.size>100||iconCacheSize>ICON_CACHE_LIMIT)removeCachedIcon(iconCacheSizes.keys().next().value);
 }
-try {const saved=JSON.parse(NTPureViewStore.storage.getItem(ICON_CACHE_KEY)||'{}');for(const [key,value] of Object.entries(saved||{}))if(ntpIsImageData(value?.src,45000)&&Number.isFinite(value.score)){storeCachedIcon(key,value);trimIconCache();}}catch{}
+function loadMemoryIconCache(){try {const saved=JSON.parse(NTPureViewStore.storage.getItem(ICON_CACHE_KEY)||'{}');for(const [key,value] of Object.entries(saved||{}))if(ntpIsImageData(value?.src,45000)&&Number.isFinite(value.score)){storeCachedIcon(key,value);trimIconCache();}}catch{}}
+loadMemoryIconCache();
 const iconJobs=new Map(), iconTokens=new WeakMap();
 const iconRetryAfter=new Map();
 function deferIconProbe(key){
@@ -478,7 +479,14 @@ function flushIconCache(){
 }
 function clearMemoryIconCache(){clearTimeout(iconCacheTimer);iconCacheTimer=null;iconCache=Object.create(null);iconCacheSizes.clear();iconCacheSize=2;}
 window.addEventListener('ntpure-icon-cache-cleared',clearMemoryIconCache);
-window.addEventListener('storage',e=>{if((e.key===ICON_CACHE_KEY&&e.newValue===null)||e.key===null)clearMemoryIconCache();});
+let mirrorIconRevision=0;
+window.addEventListener('storage',e=>{
+ if((e.key===ICON_CACHE_KEY&&e.newValue===null)||e.key===null)clearMemoryIconCache();
+ if(NTPureViewStore.privateView&&(e.key===null||e.key===ICON_CACHE_KEY&&e.oldValue===null&&e.newValue!==null)){
+  loadMemoryIconCache();mirrorIconRevision++;
+  if(e.key===ICON_CACHE_KEY)render();
+ }
+});
 function scheduleIconFlush(){if(!iconCacheTimer)iconCacheTimer=setTimeout(flushIconCache,1200);}
 window.addEventListener("pagehide",()=>{if(iconCacheTimer)flushIconCache();});
 function touchIcon(key){const value=iconCache[key];if(value){const size=iconCacheSizes.get(key);delete iconCache[key];iconCache[key]=value;iconCacheSizes.delete(key);iconCacheSizes.set(key,size);}return value;}
@@ -521,7 +529,7 @@ function loadWebsiteIcon(img,url,failed,refresh=false,source='favicon'){
   const bbc=/(^|\.)bbc\.(co\.uk|com)$/.test(host),ns=/(^|\.)nsandi\.com$/.test(host);
   let urls=source==='kiwi'?[kiwi]:source==='google'?[google]:source==='website'?[website]:bbc?['./images/bbc-icon.svg',google,kiwi,website]:ns?[google,kiwi,website]:[kiwi,google,website];
   if(/(^|\.)greasyfork\.org$/.test(host)&&source==='favicon')urls.unshift('./images/greasyfork.svg');
-  const cached=ns&&source==='favicon'?null:touchIcon(key);
+  const cached=ns&&source==='favicon'&&!NTPureViewStore.privateView?null:touchIcon(key);
   if(!refresh&&cached?.src){img.onerror=failed||null;img.src=cached.src;return;}
   if(refresh){iconRetryAfter.delete(key);removeCachedIcon(key);scheduleIconFlush();}
   if(refresh)urls=urls.map(u=>u+(u.includes('?')?'&':'?')+'ntpure_refresh='+Date.now());
@@ -740,7 +748,7 @@ function collectPreviousIcons(){
 function appendShortcutIcon(slot,site,previousIcons){
  if(site.type==="folder"){slot.append(makeIcon(site));return;}
  slot.dataset.siteUrl=site.url;
- const iconKey=(site.iconData||site.iconUrl||"")+"|"+(site.tileColor||"")+"|"+(site.iconSource||"")+"|"+preferences.iconStyle+"|"+(iconVersions.get(new URL(site.url).hostname)||"");
+ const iconKey=mirrorIconRevision+"|"+(site.iconData||site.iconUrl||"")+"|"+(site.tileColor||"")+"|"+(site.iconSource||"")+"|"+preferences.iconStyle+"|"+(iconVersions.get(new URL(site.url).hostname)||"");
  slotIconKeys.set(slot,iconKey);
  const key=site.url+"|"+iconKey;
  slot.append(previousIcons.get(key)||makeIcon(site));previousIcons.delete(key);
@@ -1308,10 +1316,10 @@ function initFolders(){
    }
    function finish(e,cancel){if(id!==e.pointerId)return;clearTimeout(timer);const was=armed;const dest=drag&&!cancel?target(e.clientX,e.clientY):null;id=null;armed=drag=false;clearMark();ghost?.remove();ghost=null;overlay.classList.remove('folder-drag-out');row.classList.remove('folder-drop-target');if(was){b.dataset.suppress='1';clearTimeout(suppressTimer);suppressTimer=setTimeout(()=>delete b.dataset.suppress,700);}if(!dest)return;const f=current();if(!f?.items[j])return;const before=JSON.stringify(sites);if(dest.classList.contains('slot')){const k=Number(dest.dataset.index);if(sites[k])return;sites[k]=inFolderGroup(f.items.splice(j,1)[0],f);collapseFolder(f);}else{const k=Array.from($('folder-items').children).indexOf(dest);if(k<0||k===j)return;f.items.splice(k,0,f.items.splice(j,1)[0]);}try{saveSites();render();refresh();if(dest.classList.contains('slot'))closeFolder();}catch(err){sites=JSON.parse(before);allSites.splice(activePage*18,18,...sites);if(err?.message?.startsWith('Shortcuts changed')){loadSites();closeFolder();render();ntpNotice(err.message);}else{render();refresh();$('folder-status').textContent='Unable to save changes.';}}}
    b.addEventListener('pointerdown',e=>{if(id!==null||e.button!==0)return;id=e.pointerId;x0=e.clientX;y0=e.clientY;try{b.setPointerCapture(id);}catch{}timer=setTimeout(()=>{armed=true;row.classList.add('folder-drop-target');},450);});
-   b.addEventListener('pointermove',e=>{if(id!==e.pointerId)return;const d=Math.hypot(e.clientX-x0,e.clientY-y0);if(!armed){if(d>12)finish(e,true);return;}if(d>9&&!drag){drag=true;ghost=b.firstElementChild.cloneNode(true);ghost.classList.add('folder-drag-ghost');document.body.append(ghost);row.classList.remove('folder-drop-target');}if(!drag)return;e.preventDefault();ghost.style.left=e.clientX+'px';ghost.style.top=e.clientY+'px';clearMark();marked=target(e.clientX,e.clientY);marked?.classList.add('folder-drop-target');});
+   b.addEventListener('pointermove',e=>{if(id!==e.pointerId)return;const d=Math.hypot(e.clientX-x0,e.clientY-y0);if(!armed){if(d>12)finish(e,true);return;}if(d>9&&!drag){drag=true;ghost=row.firstElementChild.firstElementChild.cloneNode(true);ghost.classList.add('folder-drag-ghost');document.body.append(ghost);row.classList.remove('folder-drop-target');}if(!drag)return;e.preventDefault();ghost.style.left=e.clientX+'px';ghost.style.top=e.clientY+'px';clearMark();marked=target(e.clientX,e.clientY);marked?.classList.add('folder-drop-target');});
    b.addEventListener('pointerup',e=>finish(e,false));for(const type of ['pointercancel','lostpointercapture'])b.addEventListener(type,e=>finish(e,true));b.addEventListener('contextmenu',e=>e.preventDefault());
  }
- function refresh(){if(overlay.hidden)return;const f=current();if(!f||f.type!=='folder'){closeFolder();return;} $('folder-title').textContent=f.name;$('folder-name').value=f.name;$('folder-group-wrap').hidden=preferences.layoutStyle!=='grouped';fillGroupPicker(folderGroupPicker,f);$('folder-tools').hidden=!managing;$('folder-edit').hidden=managing;$('folder-delete').textContent=f.items.length?'Dissolve folder':'Remove empty folder';clearFolderRows();const list=$('folder-items');f.items.forEach((item,j)=>{const row=document.createElement('div');row.className='folder-item';const b=document.createElement('button');b.type='button';b.append(makeIcon(item),document.createTextNode(item.name));b.onclick=()=>{if(!b.dataset.suppress){closeFolder();location.assign(item.url);}};bindFolderDrag(b,row,j);row.append(b);if(managing){const out=document.createElement('button');out.textContent='Move out';out.onclick=()=>{if(f.items.length===1){dissolveFolder();return;}const dest=freeSlots()[0]??-1;if(dest<0){$('folder-status').textContent='Make an empty grid slot first.';return;}sites[dest]=inFolderGroup(f.items.splice(j,1)[0],f);collapseFolder(f);commit();refresh();};row.append(out);const del=document.createElement('button');del.textContent='Remove';del.onclick=()=>{if(confirm('Remove '+item.name+'?')){f.items.splice(j,1);collapseFolder(f);commit();refresh();}};row.append(del);}list.append(row);});const pick=$('folder-pick');pick.replaceChildren();sites.forEach((x,k)=>{if(x&&x.type!=='folder'){const o=document.createElement('option');o.value=k;o.textContent=x.name;pick.append(o);}});$('folder-move').disabled=!pick.options.length||f.items.length>=24;$('folder-add').disabled=f.items.length>=24;}
+ function refresh(){if(overlay.hidden)return;const f=current();if(!f||f.type!=='folder'){closeFolder();return;} $('folder-title').textContent=f.name;$('folder-name').value=f.name;$('folder-group-wrap').hidden=preferences.layoutStyle!=='grouped';fillGroupPicker(folderGroupPicker,f);$('folder-tools').hidden=!managing;$('folder-edit').hidden=managing;$('folder-delete').textContent=f.items.length?'Dissolve folder':'Remove empty folder';clearFolderRows();const list=$('folder-items');f.items.forEach((item,j)=>{const row=document.createElement('div');row.className='folder-item';const b=document.createElement('button');b.type='button';b.append(makeIcon(item),document.createTextNode(item.name));b.onclick=()=>{if(!b.dataset.suppress){closeFolder();location.assign(item.url);}};row.append(b);if(managing){const handle=document.createElement('button');handle.type='button';handle.className='folder-drag-handle';handle.setAttribute('aria-label','Hold and drag '+item.name);handle.textContent='↕';bindFolderDrag(handle,row,j);row.append(handle);const out=document.createElement('button');out.textContent='Move out';out.onclick=()=>{if(f.items.length===1){dissolveFolder();return;}const dest=freeSlots()[0]??-1;if(dest<0){$('folder-status').textContent='Make an empty grid slot first.';return;}sites[dest]=inFolderGroup(f.items.splice(j,1)[0],f);collapseFolder(f);commit();refresh();};row.append(out);const del=document.createElement('button');del.textContent='Remove';del.onclick=()=>{if(confirm('Remove '+item.name+'?')){f.items.splice(j,1);collapseFolder(f);commit();refresh();}};row.append(del);}list.append(row);});const pick=$('folder-pick');pick.replaceChildren();sites.forEach((x,k)=>{if(x&&x.type!=='folder'){const o=document.createElement('option');o.value=k;o.textContent=x.name;pick.append(o);}});$('folder-move').disabled=!pick.options.length||f.items.length>=24;$('folder-add').disabled=f.items.length>=24;}
  window.openFolder=(i,edit)=>{index=i;managing=edit;overlay.hidden=false;enterNtpLayer(overlay,$('folder-close'),()=>{if(!folderGroupPicker.close(true))closeFolder();});$('folder-status').textContent='';$('folder-new-name').value='';$('folder-new-url').value='';refresh();};
  $('folder-create-form').onsubmit=e=>{e.preventDefault();const i=editingIndex,name=$('new-folder-name').value.trim();if(i===null||sites[i])return;if(!name){$('folder-create-error').textContent='Enter a folder name.';return;}sites[i]={type:'folder',name,items:[],...NTPureGroups.id({groupId:preferences.layoutStyle==='grouped'?pendingGroup:null})};if(commit()){closeModal();window.openFolder(i,false);}else $('folder-create-error').textContent='Unable to save folder.';};
  $('folder-close').onclick=closeFolder;overlay.onclick=e=>{if(e.target===overlay)closeFolder();};$('folder-edit').onclick=()=>{managing=true;refresh();};

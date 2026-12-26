@@ -41,7 +41,8 @@
  html[data-ntpure-settings] .wallpaper-upload-label{min-height:52px!important;font-size:17px!important}
 }
 /* Light is opt-in and scoped to interface surfaces; not the new-tab background. */
-html[data-ntpure-menu-theme=light]{--menu-bg:#f7f9fc;--menu-panel:#eaf0f8;--menu-field:#fff;--menu-ink:#182334;--menu-muted:#49586b;--menu-line:#8499b5;--menu-accent:#2758a8;--menu-selected:#cedff8}
+html{--menu-bg:#080808;--menu-panel:#101827;--menu-field:#0d1420;--menu-ink:#f2f2f2;--menu-muted:#a0a0a0;--menu-line:#34558c;--menu-accent:#729aff;--menu-selected:#1b2b49;--menu-divider:#344c70;--menu-danger:#ffb4b4}
+html[data-ntpure-menu-theme=light]{--menu-bg:#f7f9fc;--menu-panel:#eaf0f8;--menu-field:#fff;--menu-ink:#182334;--menu-muted:#49586b;--menu-line:#8499b5;--menu-accent:#2758a8;--menu-selected:#cedff8;--menu-divider:var(--menu-line);--menu-danger:#a00019}
 html[data-ntpure-menu-theme=light][data-ntpure-settings]{color-scheme:light;background:var(--menu-bg);--ink:var(--menu-ink);--muted:var(--menu-muted);--panel:var(--menu-panel);--field:var(--menu-field);--line:var(--menu-line);--accent:var(--menu-accent)}
 html[data-ntpure-menu-theme=light][data-ntpure-settings] body{background:var(--menu-bg);color:var(--menu-ink)}
 html[data-ntpure-menu-theme=light] :is(#settings-sheet,#settings-frame){background:var(--menu-bg);color:var(--menu-ink);border-color:var(--menu-line);color-scheme:light}
@@ -146,7 +147,7 @@ body.grouped-layout #folder-overlay .folder-panel{max-width:340px;padding:23px}
 }
 
 /* Single bordered disclosure card, using the existing dark and light menu palette. */
-html[data-ntpure-settings]{--disclosure-bg:#101827;--disclosure-border:#34558c;--disclosure-divider:#344c70}
+html[data-ntpure-settings]{--disclosure-bg:var(--menu-panel);--disclosure-border:var(--menu-line);--disclosure-divider:var(--menu-divider)}
 html[data-ntpure-settings][data-ntpure-menu-theme=light]{--disclosure-bg:var(--menu-panel);--disclosure-border:var(--menu-line);--disclosure-divider:var(--menu-line)}
 html[data-ntpure-settings] .settings-pages details.grid-layout-details{border:1px solid var(--disclosure-border)!important;background:var(--disclosure-bg)!important;border-radius:10px}
 html[data-ntpure-settings] .settings-pages details.grid-layout-details>summary{border:0!important;background:transparent!important;border-radius:9px}

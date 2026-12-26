@@ -7,13 +7,19 @@
  const open=()=>new Promise((resolve,reject)=>{const r=indexedDB.open('ntpure-themes',1);r.onupgradeneeded=()=>r.result.createObjectStore('themes',{keyPath:'name'});r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
  const privateStore=NTPureViewStore.privateView?NTPureViewStore:null;
  const ready=privateStore?Promise.resolve().then(()=>{db=true;}):open().then(connection=>{db=connection;});
+ function change(){
+  window.dispatchEvent(new Event('ntpure-backup-change'));
+  if(!privateStore&&typeof BroadcastChannel==='function'){
+   try{const channel=new BroadcastChannel('ntpure-theme-revision');channel.postMessage('changed');channel.close();}catch{}
+  }
+ }
  const run=(mode,fn)=>{
   if(privateStore){
    const map=privateStore.themes,clone=v=>v===undefined?v:structuredClone(v);
    const api={get:k=>({result:clone(map.get(k))}),getAll:()=>({result:[...map.values()].map(clone)}),getAllKeys:()=>({result:[...map.keys()].sort()}),put:v=>{map.set(v.name,clone(v));return {result:v.name};},delete:k=>map.delete(k),clear:()=>map.clear()};
-   try{const result=fn(api);if(mode==='readwrite')privateStore.markChanged();return Promise.resolve(result?.result);}catch(err){return Promise.reject(err);}
+   try{const result=fn(api);if(mode==='readwrite'){privateStore.markChanged();change();}return Promise.resolve(result?.result);}catch(err){return Promise.reject(err);}
   }
-  return new Promise((resolve,reject)=>{const tx=db.transaction('themes',mode),r=fn(tx.objectStore('themes'));tx.oncomplete=()=>resolve(r?.result);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error('Theme operation cancelled.'));});};
+  return new Promise((resolve,reject)=>{const tx=db.transaction('themes',mode),r=fn(tx.objectStore('themes'));tx.oncomplete=()=>{if(mode==='readwrite')change();resolve(r?.result);};tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error('Theme operation cancelled.'));});};
  async function list(chosen=''){const items=await run('readonly',s=>s.getAllKeys());select.replaceChildren(new Option('Choose a saved theme',''));for(const key of items)select.add(new Option(key,key));select.value=chosen;renderChoices();}
  function renderChoices(){const box=$('theme-choices');box.replaceChildren();$('theme-selected-label').textContent=select.selectedOptions[0]?.textContent||'Choose a saved theme';for(const option of select.options){const button=document.createElement('button');button.type='button';button.className='grid-choice-button';button.textContent=option.textContent;button.setAttribute('aria-pressed',String(option.value===select.value));button.onclick=()=>{select.value=option.value;select.dispatchEvent(new Event('change',{bubbles:true}));box.closest('details').open=false;};box.append(button);}}
  function message(t,error=false){settingsFeedback(status,t,!error);}

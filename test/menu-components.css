@@ -60,7 +60,7 @@ html[data-ntpure-menu-theme=light] .modal-overlay .icon-source-picker>:is(#icon-
  #modal > .modal:has(.ntp-picker-menu:not([hidden])){max-height:calc(100dvh - 24px);padding-block:12px}
  #modal .modal:has(.ntp-picker-menu:not([hidden])) .modal-header{margin-bottom:8px}
  #modal .modal:has(.ntp-picker-menu:not([hidden])) .add-type{margin-bottom:8px}
- #modal .modal:has(.ntp-picker-menu:not([hidden])) .add-type button{min-height:64px}
+ #modal .modal:has(.ntp-picker-menu:not([hidden])) .add-type button{min-height:59px}
  #modal .modal:has(.ntp-picker-menu:not([hidden])) label{margin-block:8px 4px}
  #modal .modal:has(.ntp-picker-menu:not([hidden])) .modal-actions{margin-top:8px}
 }

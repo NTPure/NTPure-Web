@@ -108,8 +108,7 @@ function readSites() {
   } catch {}
   return Array(TOTAL_SLOTS).fill(null);
 }
-let backupBusy=false,backupShareRevision=0;
-document.addEventListener("ntpure-settings-leave",()=>{backupShareRevision++;});
+let backupBusy=false;
 async function buildBackup() {
   const backup = { app: "NTPure", backupVersion: 3, exportedAt: new Date().toISOString(), shortcuts: readSites(), preferences: readPreferences(), menuTheme: NTPureViewStore.storage.getItem("ntpure-menu-theme")==="light"?"light":"dark", reduceVisualEffects: NTPureViewStore.storage.getItem("ntpure-reduce-effects")==="true", wallpaper: JSON.parse(NTPureViewStore.storage.getItem(WALLPAPER_KEY) || "null") };
   backup.themes = await NTPureThemes.all();
@@ -121,21 +120,68 @@ async function buildBackup() {
   }
   return backup;
 }
-async function exportBackup(share=false) {
-  if(backupBusy||NTPureThemes.busy||!flushPreferences())return;backupBusy=true;
-  try{
-  const revision=backupShareRevision;
-  const backup=await buildBackup();
-  if(share&&revision!==backupShareRevision)return;
-  const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
-  if(blob.size>NTPURE_MAX_BACKUP_BYTES)throw Error("Backup is too large to restore safely. Remove unused saved themes before exporting.");
-  const result=await NTPureShare.file(blob,"NTPure-backup-"+new Date().toISOString().slice(0,10)+".json",share);
-  if(result!=='cancelled')setStatus(result==='shared'?'Backup shared. Keep it somewhere safe.':share?'Backup downloaded. Keep it somewhere safe.':'Backup exported. Keep it somewhere safe.');
-  } catch(err){setStatus(err.message || "Unable to export backup.",true);} finally{backupBusy=false;}
+const backupDetails=document.getElementById('backup-details'),websiteActions=document.querySelector('.backup .backup-actions'),websiteShare=document.getElementById('share-backup');
+const backupKeys=new Set([STORAGE_KEY,SETTINGS_KEY,WALLPAPER_KEY,'ntpure-menu-theme','ntpure-reduce-effects']);
+let themeChannel=null,websiteStageState={ready:false,loading:false,error:null};
+const visibleBackup=()=>backupDetails?.open&&!document.getElementById('page-general').hidden&&(!window.frameElement||!window.frameElement.closest('[inert]'));
+const websiteStage=NTPureShare.stage(async()=>{
+ if(backupBusy||NTPureThemes.busy||!flushPreferences())throw Error('Settings are busy. Close and reopen Backup & restore.');
+ return buildBackup();
+},s=>{
+ websiteStageState=s;websiteShare.disabled=backupBusy||!s.ready;
+ const note=document.getElementById('site-share-preparing');note.textContent=s.error||(s.loading?'Preparing share…':'');note.hidden=!note.textContent||websiteActions.hidden;
+});
+function syncBackupLifecycle(){
+ if(!visibleBackup()){
+  websiteStage.close();themeChannel?.close();themeChannel=null;return;
+ }
+ if(!themeChannel&&!NTPureViewStore.privateView&&typeof BroadcastChannel==='function'){
+  themeChannel=new BroadcastChannel('ntpure-theme-revision');themeChannel.onmessage=()=>backupChanged();
+ }
+ if(websiteActions.hidden||document.getElementById('ntpure-recall-backup'))websiteStage.close();else if(!backupBusy)websiteStage.open();
 }
-document.getElementById("export-backup").addEventListener("click",()=>exportBackup());
-document.getElementById("share-backup").addEventListener("click",()=>exportBackup(true));
-document.getElementById("choose-backup").addEventListener("click", () => { backupInput.value = ""; backupInput.click(); });
+function backupChanged(){
+ if(!visibleBackup())return;
+ websiteStage.invalidate();
+ const frame=document.getElementById('ntpure-recall-backup');
+ if(frame)try{frame.contentWindow.postMessage({type:'ntpure-backup-dirty'},new URL(frame.src).origin);}catch{}
+}
+window.addEventListener('ntpure-backup-change',backupChanged);
+window.addEventListener('storage',e=>{if(e.key===null||backupKeys.has(e.key))backupChanged();});
+backupDetails.addEventListener('toggle',syncBackupLifecycle);
+document.addEventListener('ntpure-settings-enter',syncBackupLifecycle);
+document.addEventListener('ntpure-settings-leave',()=>{websiteStage.close();themeChannel?.close();themeChannel=null;});
+new MutationObserver(syncBackupLifecycle).observe(websiteActions,{attributes:true,attributeFilter:['hidden']});
+window.addEventListener('pagehide',()=>{websiteStage.close();themeChannel?.close();themeChannel=null;});
+function backupBlob(data){
+ data.exportedAt=new Date().toISOString();
+ const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+ if(blob.size>NTPURE_MAX_BACKUP_BYTES)throw Error('Backup is too large to restore safely. Remove unused saved themes before exporting.');
+ return blob;
+}
+function backupName(){return 'NTPure-backup-'+new Date().toISOString().slice(0,10)+'.json';}
+async function exportBackup() {
+ if(backupBusy||NTPureThemes.busy||!flushPreferences())return;
+ websiteStage.close();backupBusy=true;websiteShare.disabled=true;
+ try{
+  await NTPureShare.file(backupBlob(await buildBackup()),backupName(),false);
+  setStatus('Backup exported. Keep it somewhere safe.');
+ }catch(err){setStatus(err.message||'Unable to export backup.',true);}
+ finally{backupBusy=false;syncBackupLifecycle();}
+}
+async function shareBackup(e){
+ if(!e.isTrusted||backupBusy||!websiteStageState.ready)return;
+ const backup=websiteStage.take();if(!backup)return;
+ websiteStage.close();backupBusy=true;websiteShare.disabled=true;
+ try{
+  const result=await NTPureShare.file(backupBlob(backup),backupName(),true);
+  if(result==='shared')setStatus('Backup shared. Keep it somewhere safe.');
+ }catch(err){setStatus(err.message||'Unable to share backup.',true);}
+ finally{backupBusy=false;syncBackupLifecycle();}
+}
+document.getElementById('export-backup').addEventListener('click',exportBackup);
+websiteShare.addEventListener('click',shareBackup);
+document.getElementById('choose-backup').addEventListener('click',()=>{backupInput.value='';backupInput.click();});
 function validateBackup(data) {
   if (!data || !["NTPure", "NTP-Am"].includes(data.app) || ![1,2,3].includes(data.backupVersion) || !Array.isArray(data.shortcuts) || (data.shortcuts.length<8||data.shortcuts.length>90)) throw new Error("This is not a valid NTPure or NTP-Am backup.");
   const validateSite = (site, allowFolder=true) => {
@@ -154,7 +200,7 @@ function validateBackup(data) {
       if (imageUrl.protocol !== "https:") throw new Error("Icon URLs must use HTTPS.");
       custom.iconUrl = imageUrl.href;
     }
-    return { name: site.name.slice(0, 30), url: url.href, ...custom, ...NTPureGroups.id(site), ...(["kiwi","google","website"].includes(site.iconSource)?{iconSource:site.iconSource}:{}), ...(/^#[0-9a-f]{6}$/i.test(site.tileColor||"")?{tileColor:site.tileColor}:{}) };
+    return { name: site.name.slice(0, 512), url: url.href, ...custom, ...NTPureGroups.id(site), ...(["kiwi","google","website"].includes(site.iconSource)?{iconSource:site.iconSource}:{}), ...(/^#[0-9a-f]{6}$/i.test(site.tileColor||"")?{tileColor:site.tileColor}:{}) };
   };
   const shortcuts=data.shortcuts.map(x=>validateSite(x));
   while (shortcuts.length < TOTAL_SLOTS) shortcuts.push(null);
@@ -231,12 +277,12 @@ async function restoreBackupData(data,ask=true){
 backupInput.addEventListener("change", async () => {
   const file = backupInput.files && backupInput.files[0];
   if(!file||backupBusy||NTPureThemes.busy||!flushPreferences())return;
-  backupBusy=true;
+  websiteStage.close();backupBusy=true;
   try{
     if(file.size>NTPURE_MAX_BACKUP_BYTES)throw Error("Backup exceeds the 64 MiB safe import limit.");
     await restoreBackupData(JSON.parse(await file.text()));
   }catch(err){setStatus(err.message||"Could not read that backup file.",true);}
-  finally{backupBusy=false;}
+  finally{backupBusy=false;syncBackupLifecycle();}
 });
 // A privileged extension frame handles the combined file. Only the normal
 // website configuration is exchanged here, never the Recall section.
@@ -347,8 +393,3 @@ document.addEventListener("change",e=>{if(e.target.matches?.('input[type="range"
 // Only publish readiness after all core Settings handlers are installed.
 document.documentElement.dataset.ntpurePreferencesBound="true";
 
-if(NTPureViewStore.privateView){
- const info=document.createElement('p');info.className='grid-layout-hint';info.setAttribute('role','status');
- document.getElementById('page-general').prepend(info);
- const sync=()=>{info.textContent=NTPureViewStore.message;};sync();window.addEventListener('ntpure-private-sync',sync);
-}

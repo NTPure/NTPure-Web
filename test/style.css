@@ -439,7 +439,8 @@ main{touch-action:pan-y}
 .shortcuts .slot > .folder-icon {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:3px;padding:5px;background:#25262b;border-radius:14px;}
 .shortcuts .folder-icon > .icon {width:100%;height:100%;min-width:0;background:transparent;border:0;border-radius:4px;font-size:12px;}
 .shortcuts .folder-icon > .icon img {width:90%;height:90%;}
-.folder-panel {max-height:85dvh;overflow:auto;}
+.folder-panel {max-height:85dvh;overflow:hidden;display:flex;flex-direction:column;}
+.folder-panel>.modal-header{flex:none}
 .folder-item {display:flex;align-items:center;gap:6px;margin:8px 0;}
 .folder-item button:first-child {display:flex;align-items:center;gap:8px;flex:1;min-width:0;overflow:hidden;}
 .folder-panel button:not(.close-button):not(.ntp-picker-trigger):not([role=option]) {background:#202126;color:#eee;border:1px solid #45474c;border-radius:9px;padding:8px;cursor:pointer;}
@@ -450,7 +451,7 @@ main{touch-action:pan-y}
 
 /* Unified add-to-grid selector */
 .add-type {display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px;}
-.add-type button {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-height:76px;background:#171717;color:#bbb;border:1px solid #393939;border-radius:12px;font:inherit;font-size:13px;}
+.add-type button {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:59px;background:#171717;color:#bbb;border:1px solid #393939;border-radius:12px;font:inherit;font-size:13px;}
 .add-type button[aria-pressed="true"] {background:#192629;border-color:#67dce8;color:#67dce8;}
 .add-type svg {width:24px;height:24px;}
 .add-type[hidden],#shortcut-form[hidden],#folder-create-form[hidden] {display:none!important;}
@@ -514,7 +515,8 @@ main{touch-action:pan-y}
 .shortcuts[data-icon-style="glass"] .folder-mini img {filter:brightness(calc(1 - var(--glass-smoke,.25)*.85));border-radius:50%;}
 
 /* Folder drag targets */
-.folder-item button:first-child{touch-action:none;user-select:none;-webkit-user-select:none;}
+.folder-item button:first-child{touch-action:pan-y;user-select:none;-webkit-user-select:none;}
+.folder-item .folder-drag-handle{touch-action:none;flex:none;width:42px;min-height:42px;user-select:none;-webkit-user-select:none;cursor:grab;}
 .folder-drop-target{outline:2px solid #8ca9dc;outline-offset:2px;border-radius:10px;}
 .folder-drag-ghost{position:fixed!important;z-index:10001;pointer-events:none;transform:translate(-50%,-50%);width:54px!important;height:54px!important;opacity:.9;}
 #folder-overlay.folder-drag-out{background:transparent;backdrop-filter:none;}
@@ -613,3 +615,6 @@ body.shortcut-press::after {
   user-select: none;
   -webkit-touch-callout: none;
 }
+
+.modal-overlay .modal.folder-panel{display:flex;flex-direction:column;max-height:min(85dvh,calc(100dvh - 40px));overflow:hidden}
+.folder-panel .folder-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
