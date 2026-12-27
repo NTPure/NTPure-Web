@@ -651,3 +651,6 @@ html[data-ntpure-private=true] .grouped-layout .slot.empty{display:none}
 /* Use the existing named fallback when no website artwork is available. */
 .icon[data-fallback]>img[hidden]{display:none!important}
 .icon[data-fallback]::after{content:attr(data-fallback);display:grid;place-items:center;width:72%;height:72%;border-radius:50%;background:var(--aux-field,#25262b);color:var(--aux-ink,#eee);font-weight:600;font-size:inherit;line-height:1}
+/* Keep the full crystal lens and paint its fallback letter above the smoke. */
+.shortcuts[data-icon-style="glass"] .slot:not(.empty) > .icon:not(.folder-icon)[data-fallback]::after{content:attr(data-fallback);width:auto;height:auto;color:#f2f2f2;text-shadow:0 1px 2px #000}
+
