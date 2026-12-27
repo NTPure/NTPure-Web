@@ -633,7 +633,6 @@ body.shortcut-press::after {
 .folder-panel .folder-footer button,.folder-panel .folder-action-menu button{width:100%;min-height:44px;line-height:1.2;white-space:normal}
 .folder-panel button.folder-destructive:not(.close-button):not(.ntp-picker-trigger):not([role=option]){color:var(--aux-ink);border-color:#be515b;background:#992f3b;color:#fff}
 html[data-ntpure-private=true] #open-settings,html[data-ntpure-private=true] #organise-bar,html[data-ntpure-private=true] #shortcuts .empty{visibility:hidden;pointer-events:none}
-html[data-ntpure-private=true] .grouped-layout .slot.empty{display:none}
 
 #folder-overlay [hidden],#folder-pick[hidden]{display:none!important}
 .folder-panel .folder-check{flex:0 0 44px;display:grid;place-items:center;min-height:44px;cursor:pointer;margin:0}

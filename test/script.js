@@ -1236,7 +1236,7 @@ function renderGrouped() {
   allSites.forEach((site,i)=>{if(site)entries.get(NTPureGroups.groupOf(site,preferences.groups)).push([site,i]);});
   const fragment=document.createDocumentFragment();
   const firstFree=()=>findFreeShortcut();
-  const canAdd=!NTPureViewStore.privateView&&firstFree()>=0;
+  const hasSpace=firstFree()>=0;
   for(const group of groups){
     const items=entries.get(group.id);
     if(!items.length && !editMode && groups.length>1 && group.id==="general")continue;
@@ -1252,12 +1252,22 @@ function renderGrouped() {
       
       grid.append(slot);
     }
-    if(canAdd){
-      const add=document.createElement("button");add.type="button";add.className="slot empty";add.setAttribute("aria-label","Add shortcut to "+group.name);
+    if(hasSpace){
+      // Reserve the same grid cell in private view without creating an Add control.
+      const add=document.createElement(NTPureViewStore.privateView?"div":"button");
+      add.className="slot empty";
+      if(NTPureViewStore.privateView){
+        add.inert=true;
+        add.setAttribute("aria-hidden","true");
+      }else{
+        add.type="button";
+        add.setAttribute("aria-label","Add shortcut to "+group.name);
+        add.onclick=()=>{const i=firstFree();if(i>=0)openGroupedItem(i,group.id);};
+      }
       const icon=document.createElement("div");icon.className="icon";icon.textContent="+";
       const label=document.createElement("span");label.className="label";label.textContent="Add";
       add.append(icon,label);
-      add.onclick=()=>{const i=firstFree();if(i>=0)openGroupedItem(i,group.id);};grid.append(add);
+      grid.append(add);
     }
     section.append(grid);fragment.append(section);
   }
