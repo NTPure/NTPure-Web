@@ -1323,7 +1323,7 @@ const clockPanel = document.getElementById("clock-panel");
 const clockTime = document.getElementById("clock-time");
 const clockDate = document.getElementById("clock-date");
 
-let preferences = normalizeNtpPreferences({showClock:false,gridColumns:5,iconSize:48,iconStyle:"adaptive"});
+let preferences = normalizeNtpPreferences({showClock:false,gridColumns:5,iconSize:48,iconStyle:"adaptive",gapX:14});
 
 function loadPreferences(forceRender=false) {
   const oldLayout = `${preferences.layoutStyle}|${JSON.stringify(preferences.groups)}|${activePage}|${preferences.gridColumns}|${preferences.gridRows}|${preferences.iconStyle}`;

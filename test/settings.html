@@ -1,11 +1,11 @@
-<!DOCTYPE html><html lang="en" data-ntpure-settings="true"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#000000"><meta name="application-version" content="3.5.4"><meta name="ntpure-test-build" content="3.5.4.13">
+<!DOCTYPE html><html lang="en" data-ntpure-settings="true"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#000000"><meta name="application-version" content="3.5.4"><meta name="ntpure-test-build" content="3.5.4.14">
   <title>NTPure settings</title><style>
 html[data-ntpure-private=true] body,html:not([data-ntpure-menu-ready]) body{visibility:hidden}
 :root{color-scheme:dark;--ink:#e9f3f8;--muted:#a2afb8;--panel:#131c23;--field:#19242c;--line:#3b515e;--accent:#64dfff}
 *{box-sizing:border-box}
 html,body{margin:0;background:#050607;color:var(--ink);font-family:Arial,sans-serif;-webkit-text-size-adjust:100%}
 body{max-width:460px;margin:auto;padding:18px 20px;font-size:15px}
-header{display:flex;gap:12px;align-items:center;padding-bottom:14px;border-bottom:1px solid #202830}
+header{display:flex;gap:12px;align-items:center;min-height:48px;padding-bottom:14px;border-bottom:1px solid #202830}
 .brand-mark{width:40px;height:40px;display:grid;place-items:center;border-radius:10px;background:#12303b;color:#b9f2ff}
 h1{font-size:20px;margin:0}header p{margin:3px 0;color:var(--muted)}
 h2{margin:0 0 8px}
@@ -152,7 +152,7 @@ html[data-ntpure-menu-theme=light] #page-shortcuts .ntpure-glass-choice:has(#gla
  background:var(--menu-selected);
  border-color:var(--menu-accent);
 }
-</style><link rel="stylesheet" href="menu-appearance.css?v=354-12"><link rel="stylesheet" href="menu-components.css?v=354-12"><script src="groups.js?v=354-13" defer></script><script src="preferences.js?v=354-12" defer></script><script src="view-store.js?v=354-12" defer></script><script src="menu-appearance.js?v=354-12" defer></script><script>if(new URLSearchParams(location.search).has("panel"))document.addEventListener("DOMContentLoaded",()=>document.body.classList.add("panel-mode"));</script><script src="storage-commit.js?v=354-12" defer></script><script src="share.js?v=354-12" defer></script><script src="menu-dialog.js?v=354-12" defer></script><script src="reveal.js?v=354-12" defer></script><script src="popup.js?v=354-13" defer></script><script src="bookmark-import.js?v=354-13" defer></script><script src="settings-ui.js?v=354-12" defer></script><script src="wallpaper.js?v=354-12" defer></script><script src="themes.js?v=354-12" defer></script><style id="ntpure-preview-layout">
+</style><link rel="stylesheet" href="menu-appearance.css?v=354-12"><link rel="stylesheet" href="menu-components.css?v=354-12"><script src="groups.js?v=354-13" defer></script><script src="preferences.js?v=354-14" defer></script><script src="view-store.js?v=354-12" defer></script><script src="menu-appearance.js?v=354-12" defer></script><script>if(new URLSearchParams(location.search).has("panel"))document.addEventListener("DOMContentLoaded",()=>document.body.classList.add("panel-mode"));</script><script src="storage-commit.js?v=354-12" defer></script><script src="share.js?v=354-12" defer></script><script src="menu-dialog.js?v=354-12" defer></script><script src="reveal.js?v=354-12" defer></script><script src="popup.js?v=354-13" defer></script><script src="bookmark-import.js?v=354-13" defer></script><script src="settings-ui.js?v=354-12" defer></script><script src="wallpaper.js?v=354-12" defer></script><script src="themes.js?v=354-12" defer></script><style id="ntpure-preview-layout">
 #page-general>section.clock-section,#page-general>section#control-colours,.ntpure-display-card{
  border:1px solid #34558c!important;border-radius:10px;background:#101827;padding:10px 12px!important;margin:0 0 9px;
 }
@@ -226,7 +226,7 @@ html[data-ntpure-settings] #page-general>section.backup{background:transparent!i
 </style></head><body>
   
   <header>
-    <img src="images/ntpure-logo.svg?v=354-12" width="33" height="33" alt="NTPure">
+    <img src="images/ntpure-logo.svg?v=354-12" width="18" height="18" alt="NTPure">
     
   </header>
 <nav class="settings-tabs" role="tablist" aria-label="Settings pages"><button type="button" id="tab-general" role="tab" aria-controls="page-general" aria-selected="true">General</button><button type="button" id="tab-shortcuts" role="tab" aria-controls="page-shortcuts" aria-selected="false" tabindex="-1">Shortcuts</button><button type="button" id="tab-recall" role="tab" aria-controls="page-recall" aria-selected="false" tabindex="-1" hidden><span>Recall</span></button></nav>
@@ -252,7 +252,7 @@ html[data-ntpure-settings] #page-general>section.backup{background:transparent!i
     <div class="grid-position-title"><label for="grid-position">Vertical position</label><output id="grid-position-value">Bottom</output></div>
     <input id="grid-position" type="range" min="25" max="80" step="1" value="80">
     <div class="grid-position-ends"><span>Higher</span><span>Bottom</span></div>
-    <div class="wallpaper-dim-label"><label for="pageCount">Shortcut pages</label><output id="pageCount-out"></output></div><input class="appearance-range" id="pageCount" type="range" min="1" max="5" value="1"></div><div class="wallpaper-dim-label"><label for="gapX">Horizontal spacing</label><output id="gapX-out"></output></div><input class="appearance-range" id="gapX" type="range" min="0" max="20" value="4"><div class="wallpaper-dim-label"><label for="gapY">Vertical spacing</label><output id="gapY-out"></output></div><input class="appearance-range" id="gapY" type="range" min="0" max="40" value="18"><small id="standard-layout-hint" class="grid-layout-hint">Fewer rows hide extra shortcuts without deleting them.</small></div>
+    <div class="wallpaper-dim-label"><label for="pageCount">Shortcut pages</label><output id="pageCount-out"></output></div><input class="appearance-range" id="pageCount" type="range" min="1" max="5" value="1"></div><div class="wallpaper-dim-label"><label for="gapX">Horizontal spacing</label><output id="gapX-out"></output></div><input class="appearance-range" id="gapX" type="range" min="0" max="20" value="14"><div class="wallpaper-dim-label"><label for="gapY">Vertical spacing</label><output id="gapY-out"></output></div><input class="appearance-range" id="gapY" type="range" min="0" max="40" value="18"><small id="standard-layout-hint" class="grid-layout-hint">Fewer rows hide extra shortcuts without deleting them.</small></div>
     </details>
     <div class="ntpure-display-card">
     <h2>Icon appearance</h2>

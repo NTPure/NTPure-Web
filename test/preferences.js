@@ -40,7 +40,7 @@ function initialNtpPreferences(storage) {
   }catch{}
   let saved=null;
   try{saved=JSON.parse(raw);}catch{}
-  const prefs=normalizeNtpPreferences(established?(saved||{}):{showClock:false,gridColumns:5,iconSize:48,iconStyle:"adaptive"});
+  const prefs=normalizeNtpPreferences(established?(saved||{}):{showClock:false,gridColumns:5,iconSize:48,iconStyle:"adaptive",gapX:14});
   return {prefs,established,raw};
 }
 function initialiseNtpPreferences(storage){
