@@ -20,6 +20,7 @@ function flushPreferences(){
   try{
     const before=readPreferences(),next=normalizeNtpPreferences({...before,...changes});
     if(JSON.stringify(before)!==JSON.stringify(next))ntpWriteWithCacheRetry(NTPureViewStore.storage,SETTINGS_KEY,JSON.stringify(next));
+    if(Object.keys(changes).some(k=>["layoutStyle","groups","gridColumns","gridRows","pageCount"].includes(k)))document.dispatchEvent(new Event("ntpure-import-preferences"));
     setStatus("Display preference saved.");return true;
   }catch{
     syncAllPreferences();setStatus("Unable to save preference. Free browser storage and try again.",true);return false;
@@ -334,7 +335,7 @@ function syncGroups(){
   addGroup.disabled=groups.length>=NTPureGroups.max-1;
 }
 layoutButtons.forEach(b=>b.onclick=()=>{savePreference("layoutStyle",b.dataset.layout);syncGroups();});
-addGroup.onclick=()=>{const name=newGroup.value.trim(),groups=readPreferences().groups;if(!name||groups.length>=NTPureGroups.max-1)return;groups.push({id:"g-"+Date.now().toString(36)+Math.random().toString(36).slice(2,10),name});savePreference("groups",groups);newGroup.value="";syncGroups();};
+addGroup.onclick=()=>{const groups=readPreferences().groups,draft=NTPureGroups.draft(newGroup.value,groups);if(!draft)return;groups.push(draft);savePreference("groups",groups);newGroup.value="";syncGroups();};
 newGroup.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();addGroup.click();}});
 syncGroups();
 function syncAllPreferences(){
@@ -343,7 +344,7 @@ function syncAllPreferences(){
   syncPosition(p.gridBottomPosition);syncIconSize(p.iconSize);labelsToggle.checked=p.showLabels;
   iconStyleSelect.value=p.iconStyle;syncGlass();syncAdvanced();syncGroups();
 }
-window.addEventListener("storage",e=>{if(e.key===SETTINGS_KEY||e.key===null){syncAllPreferences();}});
+window.addEventListener("storage",e=>{if(e.key===SETTINGS_KEY||e.key===null){syncAllPreferences();}if(e.key===SETTINGS_KEY||e.key===STORAGE_KEY||e.key===null)document.dispatchEvent(new Event("ntpure-import-preferences"));});
 document.addEventListener("change",e=>{if(e.target.matches?.('input[type="range"],input[type="color"]'))flushPreferences();});
 
 // Only publish readiness after all core Settings handlers are installed.
