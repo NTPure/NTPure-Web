@@ -9,7 +9,18 @@ function syncWallpaper(){
  try{const stored=JSON.parse(NTPureViewStore.storage.getItem(KEY));hasImage=typeof stored?.image==='string'&&!!stored.image;}catch{}
  document.getElementById("adjust-wallpaper").disabled=!hasImage;
 }
-function removeWallpaper(){try{NTPureViewStore.storage.removeItem(KEY);syncWallpaper();window.parent.postMessage({type:'ntpam-wallpaper-updated'},location.origin);settingsFeedback(status,'Background saved.');}catch{status.textContent='Unable to remove wallpaper.';}}
+function removeWallpaper(){
+ if(!flushPreferences())return;
+ try{
+  const storage=NTPureViewStore.storage;
+  const prefs={...readPreferences(),backgroundColor:'#000000'};
+  commitNtpStorage(storage,[[KEY,null],[SETTINGS_KEY,JSON.stringify(prefs)]]);
+  document.getElementById('backgroundColor').value=prefs.backgroundColor;
+  syncWallpaper();
+  window.parent.postMessage({type:'ntpam-wallpaper-updated'},location.origin);
+  settingsFeedback(status,'Background saved.');
+ }catch{status.textContent='Unable to set AMOLED black.';}
+}
 function openAdjustment(image){if(parent!==window){parent.postMessage({type:"ntpure-preview-wallpaper",image},location.origin);return true;}status.textContent='Open settings from your New Tab page to preview and save wallpaper.';return false;}
 window.addEventListener('message',e=>{
  if(e.origin!==location.origin||e.source!==parent||e.data?.type!=='ntpure-wallpaper-result')return;
