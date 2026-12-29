@@ -1,0 +1,327 @@
+<!DOCTYPE html><html lang="en" data-ntpure-settings="true"><head><meta name="robots" content="noindex,nofollow"><script src="i18n.js?v=36-rc1" defer></script><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#000000"><meta name="application-version" content="3.6"><!-- Change only after the matching official extension is published. --><meta name="ntpure-published-extension" content="3.5.4">
+  <title data-ntp-i18n-text="ui.ntpure_settings">NTPure settings</title><style>
+html[data-ntpure-private=true] body,html:not([data-ntpure-menu-ready]) body{visibility:hidden}
+:root{color-scheme:dark;--ink:#e9f3f8;--muted:#a2afb8;--panel:#131c23;--field:#19242c;--line:#3b515e;--accent:#64dfff}
+*{box-sizing:border-box}
+html,body{margin:0;background:#050607;color:var(--ink);font-family:Arial,sans-serif;-webkit-text-size-adjust:100%}
+body{max-width:460px;margin:auto;padding:18px 20px;font-size:15px}
+header{display:flex;gap:12px;align-items:center;min-height:48px;padding-bottom:14px;border-bottom:1px solid #202830}
+.brand-mark{width:40px;height:40px;display:grid;place-items:center;border-radius:10px;background:#12303b;color:#b9f2ff}
+h1{font-size:20px;margin:0}header p{margin:3px 0;color:var(--muted)}
+h2{margin:0 0 8px}
+section{padding:14px 0;border-bottom:1px solid #202830}
+.setting-row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.setting-row strong{display:block}
+small{display:block;color:var(--muted);font-size:12px;line-height:1.3;margin-top:3px}
+.display-options>label{display:block;margin:11px 0 5px;color:var(--muted);font-size:13px}
+button{font:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.switch{position:relative;flex:0 0 40px;width:40px;height:24px}
+.switch input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;z-index:1}
+.switch span{position:absolute;inset:0;background:#343b42;border-radius:24px}
+.switch span:before{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#c4cbd0;transition:transform .16s}
+.switch input:checked+span{background:#087da0}
+.switch input:checked+span:before{background:white;transform:translateX(16px)}
+/* All three chevrons are the SAME SVG element, inside their own full-width control. */
+.dropdown-shell,.grid-layout-details summary{position:relative;width:100%;border:1px solid var(--line);border-radius:10px;background:var(--field)}
+.dropdown-shell{height:42px}
+.dropdown-shell select{appearance:none;-webkit-appearance:none;width:100%;height:100%;border:0;border-radius:inherit;background:transparent;color:var(--ink);font:inherit;padding:0 46px 0 12px;outline-offset:2px}
+.dropdown-chevron{position:absolute;right:12px;top:50%;transform:translateY(-50%);pointer-events:none}
+.grid-layout-details{margin:8px 0 14px;border:0;background:transparent}
+.grid-layout-details summary{display:flex;align-items:center;min-height:58px;padding:11px 46px 11px 12px;cursor:pointer;list-style:none}
+.grid-layout-details summary::-webkit-details-marker{display:none}
+
+.grid-heading small{font-size:12px}
+.grid-layout-details[open]>summary{border-color:#506b79;border-radius:10px 10px 0 0}
+.grid-layout-details[open]>summary .dropdown-chevron{transform:translateY(-50%) rotate(180deg)}
+.grid-layout-details[open]>.grid-inner{border:1px solid var(--line);border-top:0;border-radius:0 0 10px 10px;background:var(--panel);padding:10px 12px 12px}
+.grid-choice-label{font-size:12px;color:var(--muted);margin:8px 0 5px}
+.grid-choice{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.grid-choice-button{width:100%;min-width:0;min-height:35px;margin:0;padding:5px 2px;border:1px solid #34444d;border-radius:8px;background:#151c22;color:var(--ink);font-size:12px;font-weight:600}
+.grid-choice-button[aria-pressed="true"]{border-color:var(--accent);background:#10313b;color:#b9f2ff}
+.grid-position-title,.grid-position-ends{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:12px;margin-top:10px}
+#grid-position{width:100%;accent-color:var(--control-accent,var(--aux-accent,#729aff))}
+.grid-position-ends{margin:0;font-size:12px}
+.grid-layout-hint{margin-top:9px}
+.labels-row{margin-top:12px}
+.wallpaper-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.secondary,.primary,.wallpaper-upload-label{display:flex;align-items:center;justify-content:center;min-height:39px;width:100%;padding:7px;border:1px solid #2b3a43;border-radius:9px;background:#151c22;color:var(--ink);font-size:13px;font-weight:600;text-align:center}
+.primary{border:0;background:linear-gradient(100deg,#64dfff,#a5aaff);color:#001018}
+.wallpaper-upload-label{position:relative;overflow:hidden;cursor:pointer}
+.wallpaper-upload-label input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.wallpaper-dim-label{display:flex;justify-content:space-between;color:var(--muted);margin-top:9px;font-size:12px}
+#wallpaper-status,#status{font-size:12px;color:#8de5ad;margin:5px 0}
+#status.error{color:#ff8989}#general-status{font-size:12px;color:var(--ink);border:1px solid #a74c52;border-radius:8px;padding:8px;margin:0 0 8px}
+.shortcut-management p,.backup>p:not(#status){color:var(--muted);font-size:12px;line-height:1.4}
+.backup{border:0}
+.backup button{margin-top:8px}
+footer{padding:8px 0 2px;text-align:center;color:#7d8c96;font-size:12px}
+footer img{display:block;width:36px;height:36px;margin:5px auto 0;object-fit:contain}
+[hidden]{display:none!important}
+/* Slide-up view: compact but uses exactly the same controls and arrow geometry. */
+body.panel-mode{max-width:540px;padding:4px 15px 7px;box-sizing:border-box;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+.panel-mode>.settings-pages{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.panel-mode>:is(.settings-tabs,#status,footer){flex:none}
+.panel-mode #page-recall,.panel-mode #recall-frame-slot{height:100%}
+.panel-mode #recall-frame-slot iframe{height:100%!important;max-height:100%!important}
+@media(max-height:240px){body.panel-mode{display:block;overflow-y:auto}.panel-mode #page-recall{height:75dvh}}
+body.panel-mode header{display:none}
+body.panel-mode section{padding:8px 0}
+body.panel-mode h2{margin:0 0 6px}
+
+body.panel-mode .dropdown-shell{height:38px}
+body.panel-mode .grid-layout-details summary{min-height:53px}
+body.panel-mode .shortcut-management p,body.panel-mode .backup>p:not(#status){display:none}
+body.panel-mode .shortcut-management button{margin-top:5px}
+body.panel-mode .backup button{display:inline-flex;width:calc(50% - 5px);margin-right:6px}
+body.panel-mode .backup button+button{margin-right:0}
+body.panel-mode footer{padding-top:5px}
+.appearance-range{width:100%;accent-color:var(--accent);margin:6px 0 10px}.colour-row{margin:10px 0;font-size:15px}.colour-row input{width:48px;height:34px;background:var(--field);border:1px solid var(--line);border-radius:8px;padding:3px}.wallpaper-dim-label{font-size:14px;margin-top:12px}#adjust-wallpaper{margin:8px 0}.clock-options{padding-top:4px!important}
+.icon-choice-details{margin:8px 0 12px}.icon-choice-details .grid-inner{display:grid;gap:7px}.icon-choice-details .grid-choice-button{text-align:left;padding:9px 12px;font-size:14px;font-weight:400}.icon-choice-details .grid-heading small{font-size:12px}
+
+/* Refined AMOLED settings */
+:root{--ink:#f2f2f2;--muted:#a0a0a0;--panel:#0d0d0d;--field:#171717;--line:#303030;--accent:#dedede}
+html,body{background:#080808}header,section{border-color:#242424}.brand-mark{background:#191919;color:white}
+.grid-choice-button,.secondary,.wallpaper-upload-label{background:#171717;border-color:#303030;color:var(--ink)}
+.grid-choice-button[aria-pressed="true"]{background:#303030;color:white;border-color:#888}.grid-layout-details[open]>summary{border-color:#444}.switch input:checked+span{background:#777}.primary{background:#dedede;color:#111}.switch span{background:#333}
+.settings-tabs{display:flex;position:relative;border-bottom:1px solid #292929;margin:0 0 10px;isolation:isolate}.settings-tabs button{flex:1;background:none;border:0;color:#999;padding:12px 4px;font-weight:600;font-size:14px}.settings-tabs button[aria-selected=true]{color:#fff}.settings-tabs:after{content:"";position:absolute;bottom:0;left:0;width:50%;height:2px;background:var(--control-accent,var(--aux-accent,#729aff));transition:transform .2s ease;pointer-events:none}.settings-tabs.general:after{transform:translateX(100%)}
+.settings-pages{touch-action:pan-y;overflow:hidden}.settings-pages input[type=range]{touch-action:auto}.settings-pages>div{display:flow-root}.settings-pages section:last-child{border:0}footer{color:#888}.display-options{padding-top:0!important}.shortcut-management{padding-top:4px!important}.settings-pages .grid-layout-details{margin:5px 0 10px}.settings-pages .appearance-range{margin-bottom:5px}.settings-pages .labels-row{margin-top:8px}.settings-pages .backup button{vertical-align:middle}.settings-pages .backup{display:flow-root}
+@media(prefers-reduced-motion:reduce){.settings-tabs:after{transition:none}}
+/* Blue accents confined to dropdown controls. */
+.dropdown-shell,.grid-layout-details summary{background:#101827;border-color:#34558c}
+
+.grid-layout-details[open]>summary{border-color:#34558c}
+.grid-layout-details[open]>.grid-inner{border-color:#34558c}
+.icon-choice-details .grid-choice-button{background:#101827;border-color:#294575;color:#f2f2f2}
+.icon-choice-details .grid-choice-button[aria-pressed="true"]{background:#1b2b49;border-color:#729aff;color:#fff}
+.dropdown-shell select option{background:#101827;color:#fff}
+/*  consistent blue action surfaces, neutral headings and switches. */
+.secondary,.primary,.wallpaper-upload-label,.grid-choice-button,.colour-row input{background:#101827;border:1px solid #34558c;color:#f2f2f2}
+.grid-choice-button[aria-pressed="true"]{background:#1b2b49;border-color:#729aff;color:#fff}
+.secondary:active:not(:disabled),.primary:active:not(:disabled),.wallpaper-upload-label:active{background:#1b2b49}
+button:disabled{opacity:.45;cursor:default}
+#adjust-wallpaper:disabled{opacity:1;background:#101827;border-color:#34558c;color:#777f8c;cursor:default}
+.wallpaper-upload-label:focus-within{outline:2px solid #729aff;outline-offset:2px}
+.glass-shine-fields{display:flex;align-items:center;gap:6px;flex-shrink:0}.colour-row #glassShineHex{width:88px;box-sizing:border-box;text-align:center;font-size:16px;font-family:monospace}.colour-row #glassShineHex[aria-invalid="true"]{border-color:#e97788} .theme-presets .theme-controls{margin-top:0}.theme-presets .theme-picker{margin:0 0 3px}.theme-presets .theme-picker summary{min-height:48px}.theme-controls{display:grid;gap:7px;margin-top:8px}.theme-controls input,.theme-controls select{min-width:0;width:100%;box-sizing:border-box;background:#101827;color:#eee;border:1px solid #34558c;border-radius:8px;padding:8px;font-size:16px}.theme-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px}.theme-actions button{margin:0}  .control-colour-fields{display:flex;align-items:center;gap:6px;flex-shrink:0}.colour-row .control-hex{width:88px;box-sizing:border-box;text-align:center;font-size:16px;font-family:monospace}.control-hex[aria-invalid="true"]{border-color:#e97788!important}#sense-control-slot:empty{display:none}
+/* Balanced settings pages. Retain the established black and blue palette. */
+.backup-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.settings-pages .backup .backup-actions button{display:flex;width:100%;margin:0}
+body.panel-mode .backup>p:not(#status){display:block;margin:0 0 8px}
+.backup>p:not(#status){margin:0 0 10px}
+.background-tools{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:8px;align-items:center;margin-top:8px}
+.background-tools .colour-row{margin:0;gap:6px;font-size:13px}
+.background-tools .colour-row input{flex:none;width:38px}
+.background-tools #adjust-wallpaper{margin:0}
+.clock-options{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:15px;margin-top:5px}
+.clock-options .wallpaper-dim-label{margin-top:0}
+.clock-options .appearance-range{margin-bottom:0}
+.clock-colour-field{display:grid;gap:4px;justify-items:center;font-size:12px;color:var(--muted)}
+.clock-colour-field input{width:44px;height:34px;background:var(--field);border:1px solid #34558c;border-radius:8px;padding:3px}
+#settings-icon .colour-row{margin:7px 0}
+#settings-icon .wallpaper-dim-label{margin-top:8px}
+#sense-control-slot:not(:empty){border-top:1px solid #242424;margin-top:8px;padding-top:4px}
+#wallpaper-status:empty{display:none}
+#status{margin:3px 0 0;min-height:15px;line-height:15px;text-align:center;font-weight:600;overflow-wrap:anywhere}
+@media(prefers-reduced-motion:no-preference){
+ html:not([data-ntpure-reduce-effects=true]) #status.fading{opacity:0;transition:opacity .18s ease-out}
+}
+@media(max-width:340px){.background-tools{grid-template-columns:1fr 1fr}.background-tools .colour-row label{font-size:12px}}
+/* One vertical rhythm for the two settings panels. */
+:root{--settings-section-gap:9px}
+#page-general:not([hidden]),#page-shortcuts:not([hidden]){display:flex;flex-direction:column;gap:var(--settings-section-gap)}
+#page-general>section,#page-shortcuts>section{margin:0!important}
+ /* Settings tabs: General, Shortcuts, optional extension-only Recall. */
+.settings-tabs button[hidden],.settings-pages>div[hidden]{display:none!important}
+.settings-tabs{--tab-count:2;--tab-index:0}
+.settings-tabs:after{width:calc(100% / var(--tab-count));transform:translateX(calc(var(--tab-index) * 100%))}
+.settings-tabs button{display:flex;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:42px}
+.settings-tabs{touch-action:none}#recall-frame-slot{background:var(--menu-bg,#080808)}
+#recall-frame-slot iframe{background:transparent!important}
+#recall-frame-slot iframe{display:block;width:100%;border:0;background:transparent;border-radius:10px;}
+
+#grid-layout-details .grid-choice[aria-labelledby="layout-style-label"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+#group-options[hidden],#standard-layout-controls[hidden],#standard-layout-hint[hidden]{display:none!important}
+#group-options{margin:12px 0;border-bottom:1px solid #344c70;padding-bottom:12px}
+.group-add-row,.group-setting-row{display:flex;align-items:center;gap:5px;margin:8px 0}
+.group-add-row input,.group-setting-row input{flex:1;min-width:0;padding:9px;background:#0d1420;border:1px solid #34558c;border-radius:8px;color:#eee;font:inherit}
+.group-add-row button{flex:0 0 auto;width:auto;min-height:36px;padding:6px 9px;margin:0}
+.group-setting-row button{display:grid;place-items:center;flex:0 0 36px;width:36px;min-height:36px;margin:0;padding:0;font-size:23px;font-weight:600;line-height:1;color:#f2f2f2}
+#group-options .grid-layout-hint{line-height:1.4}
+/* The extension's expanded Smoked Crystal card must follow the light menu palette. */
+html[data-ntpure-menu-theme=light] #page-shortcuts .ntpure-glass-choice:has(#glass-controls:not([hidden])){
+ background:var(--menu-selected);
+ border-color:var(--menu-accent);
+}
+</style><link rel="stylesheet" href="menu-appearance.css?v=354-release"><link rel="stylesheet" href="menu-components.css?v=36-rc1"><script src="groups.js?v=354-release-13" defer></script><script src="preferences.js?v=36-rc1" defer></script><script src="view-store.js?v=354-release" defer></script><script src="language.js?v=36-rc1" defer></script><script src="menu-appearance.js?v=354-release" defer></script><script>if(new URLSearchParams(location.search).has("panel"))document.addEventListener("DOMContentLoaded",()=>document.body.classList.add("panel-mode"));</script><script src="storage-commit.js?v=354-release" defer></script><script src="share.js?v=354-release" defer></script><script src="menu-dialog.js?v=36-rc1" defer></script><script src="reveal.js?v=354-release" defer></script><script src="popup.js?v=36-rc1" defer></script><script src="bookmark-import.js?v=36-rc1" defer></script><script src="settings-ui.js?v=354-release" defer></script><script src="wallpaper.js?v=36-rc1" defer></script><script src="themes.js?v=36-rc1" defer></script><style id="ntpure-preview-layout">
+#page-general>section.clock-section,#page-general>section#control-colours,.ntpure-display-card{
+ border:1px solid #34558c!important;border-radius:10px;background:#101827;padding:10px 12px!important;margin:0 0 9px;
+}
+#page-general>section.wallpaper-options,#page-general>section.theme-presets,#page-shortcuts>section.icon-options,#page-general>section#ntpure-optional-features,#page-shortcuts>section.display-options,#page-shortcuts>section.shortcut-management{
+ border:0!important;background:transparent;padding:0!important;margin:0 0 9px;
+}
+#page-general>section>.grid-layout-details,#page-shortcuts>section>.grid-layout-details{margin:0!important}
+#page-shortcuts>section.display-options{display:flex;flex-direction:column;gap:var(--settings-section-gap)}
+#page-shortcuts>section.display-options>.ntpure-display-card{margin:0}
+/* Keep the complete grid disclosure on the same blue card surface. */
+#page-shortcuts #grid-layout-details{
+ border:1px solid #34558c;border-radius:10px;background:#101827;
+}
+#page-shortcuts #grid-layout-details>summary{
+ border:0;border-radius:9px;background:transparent;
+}
+#page-shortcuts #grid-layout-details[open]>summary{
+ border-bottom:1px solid #344c70;border-radius:9px 9px 0 0;
+}
+#page-shortcuts #grid-layout-details[open]>.grid-inner{
+ border:0;border-radius:0 0 9px 9px;background:transparent;
+}
+#page-shortcuts #grid-layout-details .grid-choice-button:not([aria-pressed="true"]){
+ background:#0d1420;
+}
+#page-shortcuts .ntpure-display-card>.wallpaper-dim-label{margin-top:0}
+#page-shortcuts .ntpure-display-card>details{margin:0 0 10px}
+#page-shortcuts .ntpure-display-card>h2{margin-bottom:8px}
+#page-general .menu-appearance .menu-theme-choice{margin:0}
+#page-general .menu-appearance .reduce-effects-row{border-top:1px solid var(--menu-line,#344c70);margin-top:10px;padding-top:10px}
+#page-general #adjust-wallpaper:disabled{display:none}
+.background-tools:has(#adjust-wallpaper:disabled){grid-template-columns:1fr}
+#ntpure-optional-features .grid-inner{padding:0 6px 8px}
+.settings-pages .switch input:focus-visible+span{outline:2px solid var(--control-accent,#729aff);outline-offset:2px}
+/* One typography hierarchy for all settings card titles. */
+.settings-pages > [role="tabpanel"] h2,.settings-pages .setting-row strong,
+.settings-pages .grid-heading b,#page-shortcuts label[for="icon-size"]{
+ font:600 var(--settings-title-size,14px) Arial,sans-serif;color:var(--ink,#f2f2f2)
+}
+#page-shortcuts .ntpure-display-card .labels-row{border-top:1px solid #344c70;padding-top:10px;margin-top:10px}
+#page-shortcuts .ntpure-glass-choice{min-width:0}
+#page-shortcuts .ntpure-glass-choice:has(#glass-controls:not([hidden])){border:1px solid #729aff;border-radius:8px;background:#1b2b49}
+#page-shortcuts .ntpure-glass-choice:has(#glass-controls:not([hidden]))>button[data-value="glass"]{border:0;border-radius:7px 7px 0 0;background:transparent;font-weight:600}
+#page-shortcuts #glass-controls{padding:0 11px 10px;margin:0;min-width:0}
+#page-shortcuts #glass-controls .wallpaper-dim-label{margin:0 0 2px;color:#c4cddc}
+#page-shortcuts #glass-controls .appearance-range{display:block;margin:5px 0 8px}
+#page-shortcuts #glass-controls .colour-row{margin:0;flex-wrap:wrap;gap:6px;font-size:13px}
+#page-shortcuts #glass-controls .glass-shine-fields{max-width:100%;margin-left:auto}
+#page-shortcuts #glass-controls #glassShineHex{width:84px}
+#page-shortcuts .shortcut-management button{margin:0;min-height:40px;font-family:Arial,sans-serif;font-size:14px;font-weight:600}
+#page-general #ntpure-optional-features h2{margin:0 0 7px}
+#page-shortcuts #settings-icon .colour-row{flex-wrap:wrap;gap:6px}
+#page-general .clock-options[hidden],#page-shortcuts #glass-controls[hidden]{display:none!important}
+#page-shortcuts>section#bookmark-import-section{padding:0!important;border:0!important;margin:0!important;background:transparent}
+#bookmark-preview label:not(.bookmark-row){display:block;margin:10px 0 4px;font-size:13px}
+#bookmark-preview :is(input:not([type=checkbox]),select){width:100%;min-height:40px;padding:8px;border:1px solid var(--menu-line);border-radius:8px;background:var(--menu-field);color:var(--menu-ink);font:inherit}
+#bookmark-preview input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:var(--menu-accent)}
+.bookmark-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+#bookmark-count,#bookmark-summary,#bookmark-result-text{font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+#bookmark-tree{max-height:min(38dvh,340px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;border:1px solid var(--menu-line);border-radius:8px;padding:4px}
+#bookmark-tree details{margin:3px 0}
+#bookmark-tree summary{display:flex;align-items:center;gap:8px;padding:7px;min-height:40px;background:transparent!important;border:0!important;list-style:none}
+#bookmark-tree summary::before{content:'▸';flex:none}
+#bookmark-tree details[open]>summary::before{content:'▾'}
+#bookmark-tree .bookmark-children{padding-left:12px}
+.bookmark-row{display:flex;align-items:center;gap:8px;padding:6px;min-height:40px;overflow-wrap:anywhere}
+.bookmark-row span,#bookmark-tree summary span{min-width:0;overflow-wrap:anywhere}
+.bookmark-row small{overflow-wrap:anywhere}
+#bookmark-tree button{width:100%;margin:4px 0}
+html[data-ntpure-settings] #page-general>section.backup{background:transparent!important;border:0!important;padding:0!important}
+</style></head><body>
+  
+  <header>
+    <img src="images/ntpure-logo.svg?v=354-release" width="18" height="18" alt="NTPure">
+    
+  </header>
+<nav class="settings-tabs" role="tablist" aria-label="Settings pages" data-ntp-i18n-aria-label="ui.settings_pages"><button type="button" id="tab-general" role="tab" aria-controls="page-general" aria-selected="true" data-ntp-i18n-text="ui.general">General</button><button type="button" id="tab-shortcuts" role="tab" aria-controls="page-shortcuts" aria-selected="false" tabindex="-1" data-ntp-i18n-text="ui.shortcuts">Shortcuts</button><button type="button" id="tab-recall" role="tab" aria-controls="page-recall" aria-selected="false" tabindex="-1" hidden><span>Recall</span></button></nav>
+<div class="settings-pages"><div id="page-shortcuts" role="tabpanel" aria-labelledby="tab-shortcuts" hidden><section class="display-options">
+    
+    <details class="grid-layout-details" id="grid-layout-details">
+      <summary><span class="grid-heading"><b data-ntp-i18n-text="ui.shortcut_grid_layout">Shortcut Grid Layout</b><small data-ntp-i18n-text="ui.rows_columns_position">Rows, columns &amp; position</small></span><svg class="dropdown-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></summary>
+    <div class="grid-inner"><div class="grid-choice-label" id="layout-style-label" data-ntp-i18n-text="ui.layout_style">Layout style</div>
+    <div class="grid-choice" role="group" aria-labelledby="layout-style-label"><button type="button" class="grid-choice-button" data-layout="standard" aria-pressed="true" data-ntp-i18n-text="ui.standard_grid">Standard grid</button><button type="button" class="grid-choice-button" data-layout="grouped" aria-pressed="false" data-ntp-i18n-text="ui.grouped_shortcuts">Grouped shortcuts</button></div>
+    <div id="group-options" hidden><small class="grid-layout-hint" data-ntp-i18n-text="ui.create_named_sections_hold_a_shortcut_to_edit_its_group_all_saved_shortcuts">Create named sections. Hold a shortcut to edit its group. All saved shortcuts are visible, including those on other pages.</small><div id="group-list"></div><div class="group-add-row"><input id="new-group-name" aria-label="New group name" maxlength="30" placeholder="New group name" data-ntp-i18n-aria-label="ui.new_group_name" data-ntp-i18n-placeholder="ui.new_group_name"><button type="button" id="add-group" class="grid-choice-button" data-ntp-i18n-text="ui.add_group">Add group</button></div></div>
+    <div class="grid-choice-label" id="grid-choice-label" data-ntp-i18n-text="ui.grid_columns">Grid columns</div>
+    <div class="grid-choice" role="group" aria-labelledby="grid-choice-label">
+      <button type="button" class="grid-choice-button" data-columns="4" aria-pressed="false" data-ntp-i18n-text="ui.4_columns">4 columns</button>
+      <button type="button" class="grid-choice-button" data-columns="5" aria-pressed="true" data-ntp-i18n-text="ui.5_columns">5 columns</button>
+      <button type="button" class="grid-choice-button" data-columns="6" aria-pressed="false" data-ntp-i18n-text="ui.6_columns">6 columns</button>
+    </div>
+    <div id="standard-layout-controls"><div class="grid-choice-label" id="grid-row-label" data-ntp-i18n-text="ui.grid_rows">Grid rows</div>
+    <div class="grid-choice" role="group" aria-labelledby="grid-row-label">
+      <button type="button" class="grid-choice-button" data-rows="1" aria-pressed="false" data-ntp-i18n-text="ui.1_row">1 row</button>
+      <button type="button" class="grid-choice-button" data-rows="2" aria-pressed="true" data-ntp-i18n-text="ui.2_rows">2 rows</button>
+      <button type="button" class="grid-choice-button" data-rows="3" aria-pressed="false" data-ntp-i18n-text="ui.3_rows">3 rows</button>
+    </div>
+    <div class="grid-position-title"><label for="grid-position" data-ntp-i18n-text="ui.vertical_position">Vertical position</label><output id="grid-position-value" data-ntp-i18n-text="ui.bottom">Bottom</output></div>
+    <input id="grid-position" type="range" min="25" max="80" step="1" value="80">
+    <div class="grid-position-ends"><span data-ntp-i18n-text="ui.higher">Higher</span><span data-ntp-i18n-text="ui.bottom">Bottom</span></div>
+    <div class="wallpaper-dim-label"><label for="pageCount" data-ntp-i18n-text="ui.shortcut_pages">Shortcut pages</label><output id="pageCount-out"></output></div><input class="appearance-range" id="pageCount" type="range" min="1" max="5" value="1"></div><div class="wallpaper-dim-label"><label for="gapX" data-ntp-i18n-text="ui.horizontal_spacing">Horizontal spacing</label><output id="gapX-out"></output></div><input class="appearance-range" id="gapX" type="range" min="0" max="20" value="14"><div class="wallpaper-dim-label"><label for="gapY" data-ntp-i18n-text="ui.vertical_spacing">Vertical spacing</label><output id="gapY-out"></output></div><input class="appearance-range" id="gapY" type="range" min="0" max="40" value="18"><small id="standard-layout-hint" class="grid-layout-hint" data-ntp-i18n-text="ui.fewer_rows_hide_extra_shortcuts_without_deleting_them">Fewer rows hide extra shortcuts without deleting them.</small></div>
+    </details>
+    <div class="ntpure-display-card">
+    <h2 data-ntp-i18n-text="ui.icon_appearance">Icon appearance</h2>
+    <details class="grid-layout-details icon-choice-details" data-select="icon-style"><summary><span class="grid-heading"><b data-ntp-i18n-text="ui.icon_style">Icon style</b><small class="selected-label"></small></span><svg class="dropdown-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></summary><div class="grid-inner"><button type="button" class="grid-choice-button" data-value="floating" aria-pressed="false" data-ntp-i18n-text="ui.floating_icons">Floating icons</button><div class="ntpure-glass-choice"><button type="button" class="grid-choice-button" data-value="glass" aria-pressed="false" data-ntp-i18n-text="ui.smoked_crystal">Smoked Crystal</button><div id="glass-controls" hidden><div class="wallpaper-dim-label"><label for="glassSmoke" data-ntp-i18n-text="ui.smoke_intensity">Smoke intensity</label><output id="glassSmoke-out">25%</output></div><input class="appearance-range" id="glassSmoke" type="range" min="0" max="70" step="5" value="25"><div class="setting-row colour-row"><label for="glassShine" data-ntp-i18n-text="ui.rim_colour">Rim colour</label><div class="glass-shine-fields"><input id="glassShine" type="color" value="#dce3eb"><input id="glassShineHex" type="text" aria-label="Rim HEX colour" value="#DCE3EB" maxlength="7" autocapitalize="characters" autocomplete="off" spellcheck="false" enterkeyhint="done" data-ntp-i18n-aria-label="ui.rim_hex_colour"></div></div></div></div><button type="button" class="grid-choice-button" data-value="adaptive" aria-pressed="false" data-ntp-i18n-text="ui.full_tiles">Full Tiles</button></div><div hidden><select id="icon-style"><option value="floating" data-ntp-i18n-text="ui.floating_icons">Floating icons</option><option value="glass" data-ntp-i18n-text="ui.smoked_crystal">Smoked Crystal</option><option value="adaptive" data-ntp-i18n-text="ui.full_tiles">Full Tiles</option></select></div></details>
+    <div class="wallpaper-dim-label"><label for="icon-size" data-ntp-i18n-text="ui.icon_size">Icon size</label><output id="icon-size-out" data-ntp-i18n-text="ui.48_px">48 px</output></div><input class="appearance-range" id="icon-size" type="range" min="30" max="90" step="1" value="48"><small class="grid-layout-hint" data-ntp-i18n-text="ui.larger_icons_are_limited_by_available_grid_width">Larger icons are limited by available grid width.</small>
+    <div class="setting-row labels-row"><div><strong><label for="show-labels" data-ntp-i18n-text="ui.show_shortcut_labels">Show shortcut labels</label></strong><small data-ntp-i18n-text="ui.display_names_beneath_icons">Display names beneath icons</small></div><label class="switch"><input id="show-labels" type="checkbox"><span></span></label></div>
+    </div>
+  </section>
+  <section class="icon-options" id="settings-icon"><details class="grid-layout-details"><summary><span class="grid-heading"><b data-ntp-i18n-text="ui.menu_shortcut_icon">Menu shortcut icon</b><small data-ntp-i18n-text="ui.colour_size">Colour &amp; size</small></span><svg class="dropdown-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></summary><div class="grid-inner">
+<div class="setting-row colour-row"><label for="cogColor" data-ntp-i18n-text="ui.menu_shortcut_icon_colour">Menu shortcut icon colour</label><div class="control-colour-fields"><input id="cogColor" type="color" value="#a0a0a0"><input id="cogColorHex" class="control-hex" type="text" aria-label="Menu shortcut icon HEX colour" value="#A0A0A0" maxlength="7" autocapitalize="characters" autocomplete="off" spellcheck="false" enterkeyhint="done" data-ntp-i18n-aria-label="ui.menu_shortcut_icon_hex_colour"></div></div>
+<div class="wallpaper-dim-label"><label for="cogSize" data-ntp-i18n-text="ui.menu_shortcut_icon_size">Menu shortcut icon size</label><output id="cogSize-out" data-ntp-i18n-text="ui.12_px">12 px</output></div><input class="appearance-range" id="cogSize" type="range" min="12" max="32" step="1" value="12">
+</div></details></section>
+  <section class="shortcut-management">
+    
+    <p data-ntp-i18n-text="ui.hold_a_shortcut_to_edit_it_to_move_shortcuts_or_create_folders_choose_organ">Hold a shortcut to edit it. To move shortcuts or create folders, choose Organise Shortcuts.</p>
+    <button type="button" id="edit-shortcuts" class="secondary" data-ntp-i18n-text="ui.organise_shortcuts">Organise Shortcuts</button>
+  </section>
+<section id="bookmark-import-section" hidden><details class="grid-layout-details"><summary><span class="grid-heading"><b data-ntp-i18n-text="ui.import_bookmarks">Import bookmarks</b><small data-ntp-i18n-text="ui.browser_bookmarks_and_folders">Browser bookmarks and folders</small></span><svg class="dropdown-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="grid-inner"><div id="bookmark-frame-slot"><p data-ntp-i18n-text="ui.read_bookmarks_from_your_browser_original_bookmarks_remain_unchanged">Read bookmarks from your browser. Original bookmarks remain unchanged.</p></div><div id="bookmark-preview" hidden>
+<label for="bookmark-search" data-ntp-i18n-text="ui.search_bookmarks">Search bookmarks</label><input id="bookmark-search" type="search" placeholder="Title, URL or folder" data-ntp-i18n-placeholder="ui.title_url_or_folder">
+<div class="bookmark-pair"><button id="bookmark-all" type="button" class="secondary" data-ntp-i18n-text="ui.select_all">Select all</button><button id="bookmark-none" type="button" class="secondary" data-ntp-i18n-text="ui.deselect_all">Deselect all</button></div>
+<p id="bookmark-count" role="status" data-ntp-i18n-text="ui.0_selected">0 selected</p><div id="bookmark-tree" tabindex="0" aria-label="Browser bookmark selection" data-ntp-i18n-aria-label="ui.browser_bookmark_selection"></div>
+<div id="bookmark-group-option" hidden><label for="bookmark-group" data-ntp-i18n-text="ui.import_to_group">Import to group</label><select id="bookmark-group"></select><div id="bookmark-new-option" hidden><label for="bookmark-new-name" data-ntp-i18n-text="ui.new_group_name">New group name</label><div class="group-add-row"><input id="bookmark-new-name" maxlength="30" placeholder="Group name" data-ntp-i18n-placeholder="ui.group_name"><button id="bookmark-new-cancel" type="button" class="secondary" data-ntp-i18n-text="ui.cancel">Cancel</button></div></div></div>
+<p id="bookmark-summary" role="status"></p><div class="bookmark-pair"><button id="bookmark-cancel" class="secondary" data-ntp-i18n-text="ui.cancel">Cancel</button><button id="bookmark-apply" class="primary" disabled data-ntp-i18n-text="ui.import_selected">Import selected</button></div></div>
+<div id="bookmark-result" hidden><p id="bookmark-result-text" role="status"></p><button type="button" id="bookmark-undo" class="secondary" data-ntp-i18n-text="ui.undo_latest_import">Undo latest import</button></div></div></details></section>
+
+</div><div id="page-general" role="tabpanel" aria-labelledby="tab-general"><p id="general-status" role="status" hidden></p>
+<section id="extension-update-notice" aria-labelledby="extension-update-title" hidden>
+  <h2 id="extension-update-title" data-ntp-i18n-text="ui.extension_update_available">Extension update available</h2>
+  <p id="extension-update-versions" role="status"></p>
+  <p id="extension-update-legacy-help" data-ntp-i18n-text="ui.extension_update_legacy_help" hidden>Use your original installation source. Open Backup &amp; restore to verify the extension identity and show official update links.</p>
+  <div class="ntpure-update-actions">
+    <a id="extension-update-store" class="ntpure-update-link" href="https://chromewebstore.google.com/detail/ntpure/kalebconapppcieophekdlabfacbjfid" target="_blank" rel="noopener noreferrer" data-ntp-i18n-text="ui.extension_update_store" hidden>Web Store</a>
+    <a id="extension-update-crx" class="ntpure-update-link" href="https://ntpure.app/download" target="_blank" rel="noopener noreferrer" data-ntp-i18n-text="ui.extension_update_crx" hidden>Download CRX</a>
+    <button type="button" id="extension-update-dismiss" data-ntp-i18n-text="ui.extension_update_dismiss">Dismiss</button>
+  </div>
+</section>
+  <section class="wallpaper-options">
+    <details class="grid-layout-details" id="background-details"><summary><span class="grid-heading"><b data-ntp-i18n-text="ui.background">Background</b><small data-ntp-i18n-text="ui.wallpaper_colour">Wallpaper &amp; colour</small></span><svg class="dropdown-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="grid-inner">
+    <div class="wallpaper-actions">
+      <label id="upload-wallpaper" class="secondary wallpaper-upload-label" data-ntp-i18n-text="ui.upload_wallpaper">Upload wallpaper<input id="wallpaper-file" type="file" accept="image/png,image/jpeg,image/webp"></label>
+      <button type="button" id="remove-wallpaper" class="secondary" data-ntp-i18n-text="ui.amoled_black">AMOLED black</button>
+    </div>
+
+    <div class="background-tools"><div class="setting-row colour-row"><label for="backgroundColor" data-ntp-i18n-text="ui.background_colour">Background colour</label><input id="backgroundColor" type="color" value="#000000"></div><button type="button" id="adjust-wallpaper" class="secondary" disabled data-ntp-i18n-text="ui.adjust_wallpaper">Adjust wallpaper</button></div>
+    <p id="wallpaper-status" role="status" aria-live="polite"></p></div></details>
+  </section>
+  <section id="control-colours" class="menu-appearance"><div id="language-choice">
+  <label for="language-select" data-ntp-i18n-text="ui.language">Language</label>
+  <select id="language-select" aria-label="Language" data-ntp-i18n-aria-label="ui.language">
+    <option value="auto" data-ntp-i18n-text="ui.language_automatic">Automatic (browser language)</option>
+    <option value="en" lang="en">English</option><option value="de" lang="de">Deutsch</option>
+    <option value="fr" lang="fr">Français</option><option value="es" lang="es">Español</option>
+    <option value="pt-BR" lang="pt-BR">Português (Brasil)</option>
+  </select>
+</div></section>
+  <section class="theme-presets"><details class="grid-layout-details"><summary><span class="grid-heading"><b data-ntp-i18n-text="ui.themes">Themes</b><small data-ntp-i18n-text="ui.save_grids_icons_wallpaper_styles">Save grids, icons &amp; wallpaper styles</small></span><svg class="dropdown-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="grid-inner theme-controls"><details class="grid-layout-details icon-choice-details theme-picker"><summary><span class="grid-heading"><b data-ntp-i18n-text="ui.saved_theme">Saved theme</b><small id="theme-selected-label" data-ntp-i18n-text="ui.choose_a_saved_theme">Choose a saved theme</small></span><svg class="dropdown-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="grid-inner" id="theme-choices"></div></details><div hidden><select id="theme-select" aria-label="Saved theme" data-ntp-i18n-aria-label="ui.saved_theme"><option value="" data-ntp-i18n-text="ui.choose_a_saved_theme">Choose a saved theme</option></select></div><input id="theme-name" maxlength="40" placeholder="Theme name" aria-label="Theme name" data-ntp-i18n-aria-label="ui.theme_name" data-ntp-i18n-placeholder="ui.theme_name"><div class="theme-actions"><button id="theme-save" class="secondary" data-ntp-i18n-text="ui.save_current">Save current</button><button id="theme-apply" class="secondary" data-ntp-i18n-text="ui.apply">Apply</button><button id="theme-rename" class="secondary" data-ntp-i18n-text="ui.rename">Rename</button><button id="theme-delete" class="secondary" data-ntp-i18n-text="ui.delete">Delete</button></div><small id="theme-status" role="status"></small></div></details></section>
+  <section class="clock-section">
+    <div class="setting-row"><div><strong><label for="show-clock" data-ntp-i18n-text="ui.clock_and_date">Clock and date</label></strong></div>
+    <label class="switch"><input id="show-clock" type="checkbox"><span></span></label></div>
+    <div id="clock-options" class="clock-options"><div class="size-field"><div class="wallpaper-dim-label"><label for="clockSize" data-ntp-i18n-text="ui.clock_size">Clock size</label><output id="clockSize-out"></output></div><input class="appearance-range" id="clockSize" type="range" min="24" max="80" value="48"></div><div class="clock-colour-field"><label for="clockColor" data-ntp-i18n-text="ui.colour">Colour</label><input id="clockColor" type="color" value="#ffffff"></div></div>
+  </section>  
+<section class="backup">
+    <details class="grid-layout-details" id="backup-details"><summary><span class="grid-heading"><b data-ntp-i18n-text="ui.backup_restore">Backup &amp; restore</b><small data-ntp-i18n-text="ui.save_or_restore_your_configuration">Save or restore your configuration</small></span><svg class="dropdown-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="grid-inner">
+    <div class="backup-actions">
+      <button id="export-backup" class="primary" data-ntp-i18n-text="ui.export">Export</button>
+      <button id="choose-backup" class="secondary" data-ntp-i18n-text="ui.restore">Restore</button>
+    </div>
+    <input id="backup-file" type="file" accept="application/json,.json,text/plain,.txt" hidden>
+  </div></details></section>
+</div><div id="page-recall" role="tabpanel" aria-labelledby="tab-recall" hidden><div id="recall-frame-slot"></div></div></div><p id="status" role="status" aria-live="polite"></p>  <footer><span data-ntp-i18n-text="ui.version_3_6">Version 3.6</span><span aria-label="Release candidate test">RC1 TEST</span><img src="images/jt26.webp?v=354-release" alt="JT26~" width="36" height="36"></footer>
+<template id="recall-settings-template"><details class="grid-layout-details"><summary><span class="grid-heading"><b data-ntp-i18n-text="ui.recall_settings">Recall settings</b><small data-ntp-i18n-text="ui.recall_reading_position_quick_access">Recall, reading position &amp; Quick Access</small></span><svg class="dropdown-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></summary><div class="grid-inner"></div></details></template>
+</body></html>
